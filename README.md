@@ -3,8 +3,8 @@
 **End-to-end encrypted · no accounts · RAM-only messenger**
 _16 languages · auto-detected from your device · English by default_
 
-**APK:** [`apk/DocMind-Kyvora.apk`](apk/DocMind-Kyvora.apk) · 305 KB · Android 5.0+ · imzalı (v1+v2+v3)
-Build **v1.6** · `com.docmind.kyvora` · **16 dil**
+**APK:** [`apk/DocMind-Kyvora.apk`](apk/DocMind-Kyvora.apk) · 313 KB · Android 5.0+ · imzalı (v1+v2+v3)
+Sürüm **1.0.0** (versionCode 11) · `com.docmind.kyvora` · **16 dil**
 
 **Slogan:** _Nothing to leak. Nothing to hand over._ — Sızdıracak bir şey yok. Teslim edecek bir şey yok.
 _Powered by **DocMind**_
@@ -297,3 +297,92 @@ aynı, yalnızca sürüm etiketi değişti.
 
 **APK:** 321.038 bayt, versionCode 11, versionName **1.0.0**, imza v1+v2+v3,
 paket `com.docmind.kyvora`.
+
+---
+
+## 🛠 Geliştirmeye devam etmek (sıfırdan derleme)
+
+Repo **eksiksiz**: temiz bir `git clone` alıp aşağıdaki adımlarla APK üretebilirsin.
+Doğrulandı — klonlanan klasörde `./build.sh` çalıştırıldı, **birebir aynı 321.038 baytlık imzalı APK** üretildi.
+
+### Nerede ne var
+
+| Yol | İçerik |
+|---|---|
+| `app/index.template.html` | **Uygulamanın tamamı** — arayüz, şifreleme, WebRTC arama, 16 dil tablosu (`STR`). Değişikliklerin %90'ı burada. |
+| `app/vendor/mqtt.min.js` | MQTT istemci kütüphanesi (relay taşıması) |
+| `android/AOSP/` | Derlemede kullanılan gerçek Android kaynakları: `MainActivity.java`, `CallService.java`, `AndroidManifest.xml`, `res/` (ikonlar, tema) |
+| `android/` (kök) | apktool ile açılmış inceleme kopyası — derlemede **kullanılmaz**, referans içindir |
+| `build.sh` | Derleme zinciri: `aapt2 → javac → R8/d8 → zipalign → apksigner` |
+| `keystore/kyvora.jks` | İmza anahtarı (alias `kyvora`, parola `kyvora2026`) — **aynı anahtarla imzalamazsan güncelleme kurulamaz** |
+| `server/` | Opsiyonel kendi relay'in (Node.js, RAM-only, sıfır kayıt) + `Dockerfile`, `Caddyfile`, systemd servisi |
+| `render.yaml` | Relay'i Render.com'a tek tıkla kurma yapılandırması |
+| `apk/` | Derlenmiş imzalı APK |
+| `screenshots/` | 40 ekran görüntüsü |
+| `index.html` (kök) | Repo sayfası için kısa tanıtım sayfası |
+
+### Ön koşullar
+
+```bash
+# Java 21 (veya 17)
+sudo apt install openjdk-21-jdk
+
+# Android komut satırı araçları: build-tools 34.0.0 + platform android-34
+export ANDROID_SDK=$HOME/Android/Sdk    # kendi yolunu yaz
+# sdkmanager "build-tools;34.0.0" "platforms;android-34"
+
+# R8 (d8 yerine kullanılıyor, JDK 21 uyumlu)
+curl -sSL -o /tmp/kt/r8.jar \
+  https://maven.google.com/com/android/tools/r8/8.3.37/r8-8.3.37.jar
+```
+
+`build.sh` varsayılan olarak SDK'yı `/tmp/kt/android-sdk` içinde arar; başka yerdeyse:
+
+```bash
+ANDROID_SDK=$HOME/Android/Sdk R8_JAR=/yol/r8.jar ./build.sh
+```
+
+### Derleme
+
+```bash
+git clone https://github.com/Emir1738/kyvora.git
+cd kyvora
+./build.sh                 # relay adresi gömülmez (uygulama içinden ayarlanır)
+./build.sh "https://benim-relay.example.com"   # kendi relay'ini gömerek derle
+```
+
+Çıktı: `apk/DocMind-Kyvora.apk` (+ üst klasöre bir kopya).
+
+**İmza uyarısı:** `build.sh` içindeki `KS`/`KEYPASS` değerleri repodaki keystore'u kullanır.
+Kendi anahtarınla imzalarsan (`keytool -genkeypair ...`), Android eski sürümün üzerine
+kuruluma izin vermez — kullanıcılar önce uygulamayı kaldırmak zorunda kalır.
+
+### Sürüm numarasını yükseltmek
+
+`build.sh` içindeki iki satırı değiştir, sonra derle:
+
+```bash
+--version-code 12 --version-name 1.0.1
+```
+
+`version-code` her yayında **artmalı** (Android güncellemeyi buna göre kabul eder).
+
+### Sık yapılan değişiklikler
+
+- **Metin / çeviri:** `app/index.template.html` içindeki `STR = { en: {...}, tr: {...}, ... }`
+  tablosu. 16 dil × 217 anahtar; yeni anahtar eklerken **hepsine** ekle, yoksa ekranda boş görünür.
+- **Arayüz rengi / tema:** aynı dosyada `THEMES` nesnesi ve CSS değişkenleri (`--accent` vb.).
+- **Arama davranışı:** `handleCallSignal`, `makePC`, `keepCallAudioAlive` fonksiyonları.
+- **Arka plan / servis:** `android/AOSP/java/com/docmind/kyvora/CallService.java`.
+- **Test etmeden yayınlama:** değişikliği `app/index.template.html` içinde yap, derlemeden önce
+  tarayıcıda aç (dosya tek başına çalışır) — sunucu gerekmez, iki sekme ile iki kullanıcı olursun.
+
+### Relay (opsiyonel kendi sunucun)
+
+```bash
+cd server && npm install && npm start     # varsayılan port 8787
+```
+
+Uygulama varsayılan olarak **Auto** modunda genel broker'ları kullanır; kendi relay'ini
+Ayarlar'dan veya derlemeye gömerken adres vererek kullanabilirsin. Detay: aşağıdaki
+"Kendi relay'ini kurmak" bölümü.
