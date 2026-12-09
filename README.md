@@ -611,3 +611,35 @@ kadar bekliyordu. Bu sunucular Türkiye'den sık sık yavaş/erişilemez olduğu
 | Katılma (geçerli kod) | 8-16 s | ~4 s |
 | Katılma (yanlış kod) | belirsiz | 12,4 s + net hata |
 | Katılma (internet yok) | belirsiz | 10,1 s + net hata |
+
+## LAN MODU — sunucu olmadan, host ile çalışan sistem
+
+Kullanıcı haklıydı: bu sistem **host ile çalışır**, arada sunucu olmamalı.
+Artık öyle:
+
+### Nasıl çalışır
+1. **Oda Aç** → telefon aynı Wi-Fi ağında küçük bir köprü açar
+   (`LanHub.java`, port **8791**). Hiçbir dış sunucuya bağlanılmaz.
+2. Ekranda **Wi-Fi adresi** görünür: `192.168.1.34:8791`
+   (kart başlığı: "Aynı Wi-Fi (sunucu yok)").
+3. Katılan kişi **oda kodunu** ve (isteğe bağlı) **Wi-Fi adresini** yazar →
+   doğrudan host telefonuna bağlanır. **İnternet gerekmez.**
+4. Mesajlar uçtan uca şifreli kalır (anahtar yalnızca oda kodundan türetilir);
+   köprü yalnızca şifreli metni taşır, okuyamaz.
+
+### Yedek yollar (otomatik)
+- LAN yoksa (Wi-Fi kapalı / farklı ağ) oda yine **anında** açılır ve
+  internet köprüsü (5 sunucu) arkada denenir.
+- Oda içinde bağlantı yoksa kırmızı şerit: **"Bağlantı yok — mesajlar gitmiyor"**
+  + **Tekrar dene**; ayrıca kendi kendine 5 sn'de bir yeniden bağlanmayı dener.
+- Şeride dokununca **Bağlantı durumu** penceresi açılır: hangi sunucu kaç ms'de
+  cevap verdi, hangisi neden başarısız oldu, WebView sürümü.
+
+### Ölçüm — internet TAMAMEN kapalıyken (LAN)
+| Adım | Sonuç |
+|---|---|
+| Oda açma | **75 ms** |
+| Katılma (LAN adresiyle) | **1,0 s** |
+| A→B mesaj | ✓ |
+| B→A mesaj | ✓ |
+| Üye sayısı | ✓ 2 |

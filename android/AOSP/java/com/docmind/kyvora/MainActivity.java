@@ -55,6 +55,8 @@ public class MainActivity extends Activity {
     /** pencerede gercekten uygulanan durum (dogrulama icin) */
     private volatile boolean secureApplied = false;
     private android.os.Handler mainHandler;
+    /** Ayni Wi-Fi aginda host koprusu (sunucu gerekmez). */
+    private LanHub lanHub;
     private final android.os.Handler pump = new android.os.Handler(android.os.Looper.getMainLooper());
     private boolean pumping = false;
     private final Runnable pumpTask = new Runnable() {
@@ -156,6 +158,13 @@ public class MainActivity extends Activity {
         try { getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); } catch (Exception ignored) {}
 
         web.addJavascriptInterface(new Bridge(), "KyvoraNative");
+        try {
+            final String wv = android.os.Build.VERSION.SDK_INT >= 26 && android.webkit.WebView.getCurrentWebViewPackage() != null
+                    ? android.webkit.WebView.getCurrentWebViewPackage().versionName : "?";
+            web.post(new Runnable() { public void run() {
+                try { web.evaluateJavascript("window.__wv='" + wv + "';", null); } catch (Exception ignored) {}
+            }});
+        } catch (Exception ignored) {}
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -413,6 +422,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        try { if (lanHub != null) lanHub.stop(); } catch (Exception ignored) {}
         stopPump();
         try {
             if (web != null) {
@@ -575,6 +585,30 @@ public class MainActivity extends Activity {
                     @Override public void run() { if (secureWanted == on) applySecureNow(on); }
                 }, 500);
             }
+        }
+
+        /** LAN: host koprusunu baslat (ayni Wi-Fi'daki cihazlar baglanir). */
+        @JavascriptInterface
+        public String lanShare() {
+            try {
+                if (lanHub == null) lanHub = new LanHub();
+                int port = lanHub.start();
+                String ip = LanHub.ipv4();
+                if (ip == null) return "{\"ok\":false,\"why\":\"no-wifi\"}";
+                return "{\"ok\":true,\"ip\":\"" + ip + "\",\"port\":" + port + "}";
+            } catch (Exception e) {
+                return "{\"ok\":false,\"why\":\"" + (e.getMessage() == null ? "error" : e.getMessage().replace("\"","")) + "\"}";
+            }
+        }
+
+        @JavascriptInterface
+        public void lanStop() {
+            try { if (lanHub != null) lanHub.stop(); } catch (Exception ignored) {}
+        }
+
+        @JavascriptInterface
+        public boolean lanActive() {
+            try { return lanHub != null && lanHub.isRunning(); } catch (Exception e) { return false; }
         }
 
         /** Su an gercekten kilitli mi (JS tarafi dogrulama icin). */

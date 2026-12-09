@@ -471,6 +471,11 @@
           <button class="btn plain small" id="btnCopy" data-i18n="copy" style="flex:1"></button>
           <button class="btn small" id="btnShare" data-i18n="share" style="flex:1"></button>
         </div>
+        <div class="card" id="lanCard" style="margin-top:12px;display:none">
+          <div class="label" data-i18n="lanTitle"></div>
+          <div class="code" id="lanAddr" style="font-size:15px;word-break:break-all"></div>
+          <p class="tiny" id="lanHint" data-i18n="lanNote" style="margin-top:8px"></p>
+        </div>
         <div class="spacer lg"></div>
         <p class="tiny" data-i18n="codeWarn"></p>
         <div class="spacer lg"></div>
@@ -493,6 +498,10 @@
       <div class="field">
         <label data-i18n="username"></label>
         <input type="text" id="jName" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false">
+      </div>
+      <div class="field" id="lanJoinField">
+        <label data-i18n="lanJoinLabel"></label>
+        <input type="text" id="jLan" class="mono" placeholder="192.168.1.34:8791" autocomplete="off" autocapitalize="none" spellcheck="false">
       </div>
       <p class="tiny" data-i18n="joinNote" style="margin-bottom:20px"></p>
       <button class="btn" id="btnDoJoin" data-i18n="joinBtn"></button>
@@ -633,6 +642,18 @@
     <div id="langList" class="lang-list"></div>
     <div class="spacer"></div>
     <button class="btn small" id="btnLangClose" data-i18n="close"></button>
+  </div>
+</div>
+
+<!-- ========== NETWORK STATUS SHEET ========== -->
+<div class="sheet" id="sheetNet">
+  <div class="inner">
+    <h3 data-i18n="netStatus"></h3>
+    <p class="tiny" data-i18n="netStatusNote" style="margin-bottom:10px"></p>
+    <pre id="netTxt" style="white-space:pre-wrap;font-size:11.5px;line-height:1.5;background:rgba(255,255,255,.05);padding:12px;border-radius:12px;max-height:46vh;overflow:auto;margin:0"></pre>
+    <div class="spacer"></div>
+    <button class="btn plain small" id="netRefresh" data-i18n="retryNow" style="margin-bottom:10px"></button>
+    <button class="btn plain small" id="netClose" data-i18n="close"></button>
   </div>
 </div>
 
@@ -828,7 +849,9 @@ const STR = {
     micOn:'Microphone on', micOff:'Microphone off', noInternet:'No internet connection. Check your network and try again.',
     lockOn:'Screen capture is blocked 🔒', lockOff:'Screen capture is NOT blocked ⚠️', lockNoApp:'Open the Kyvora app to block screen capture',
     joinRefused:'The host did not let you in. You may have been removed from this room.', notConnected:'Not connected — messages are not sending',
-    retryNow:'Retry', stillNoNet:'Still no connection. Try again in a moment.',
+    retryNow:'Retry', stillNoNet:'Still no connection. Try again in a moment.', netStatus:'Connection status', netStatusNote:'Which server answered, how fast, and what failed. Tap the red bar to see this.',
+    lanTitle:'Same Wi-Fi (no server)', lanNote:'Others on the same Wi-Fi can join using this address. No internet needed.',
+    lanJoinLabel:'Wi-Fi address (optional)',
   },
   tr: {
     tagline:'Uçtan uca şifreli, hesapsız, sadece RAM’de yaşayan sohbet.', slogan:'Sızdıracak bir şey yok. Teslim edecek bir şey yok.',
@@ -898,7 +921,8 @@ const STR = {
     micOn:'Mikrofon açık', micOff:'Mikrofon kapalı', noInternet:'İnternet bağlantısı yok. Ağını kontrol edip tekrar dene.',
     lockOn:'Ekran görüntüsü/kayıt ENGELLİ 🔒', lockOff:'Ekran görüntüsü/kayıt ENGELLİ DEĞİL ⚠️', lockNoApp:'Ekran görüntüsünü engellemek için Kyvora uygulamasında aç',
     joinRefused:'Host seni odaya almadı. Bu odadan çıkarılmış olabilirsin.', notConnected:'Bağlantı yok — mesajlar gitmiyor',
-    retryNow:'Tekrar dene', stillNoNet:'Hâlâ bağlantı yok. Birazdan tekrar dene.',
+    retryNow:'Tekrar dene', stillNoNet:'Hâlâ bağlantı yok. Birazdan tekrar dene.', netStatus:'Bağlantı durumu', netStatusNote:'Hangi sunucu cevap verdi, kaç ms sürdü ve ne başarısız oldu. Kırmızı şeride dokunarak görebilirsin.',
+    lanTitle:'Aynı Wi-Fi (sunucu yok)', lanNote:'Aynı Wi-Fi’daki kişiler bu adresle katılır. İnternet gerekmez.', lanJoinLabel:'Wi-Fi adresi (isteğe bağlı)',
   },
   es: {
     tagline:'Chat cifrado de extremo a extremo, sin cuentas, que solo vive en la RAM.', slogan:'Nada que filtrar. Nada que entregar.',
@@ -972,6 +996,9 @@ const STR = {
     micOff:'Micrófono desactivado', noInternet:'Sin conexión a internet. Comprueba tu red e inténtalo de nuevo.', lockOn:'Captura de pantalla bloqueada 🔒',
     lockOff:'Captura de pantalla NO bloqueada ⚠️', lockNoApp:'Abre la app Kyvora para bloquear la captura', joinRefused:'El anfitrión no te dejó entrar. Es posible que te hayan sacado de esta sala.',
     notConnected:'Sin conexión — los mensajes no se envían', retryNow:'Reintentar', stillNoNet:'Sigue sin conexión. Inténtalo en un momento.',
+    netStatus:'Estado de la conexión', netStatusNote:'Qué servidor respondió, cuánto tardó y qué falló. Toca la barra roja para verlo.',
+    lanTitle:'Misma Wi-Fi (sin servidor)', lanNote:'Quienes estén en la misma Wi-Fi pueden entrar con esta dirección. No hace falta internet.',
+    lanJoinLabel:'Dirección Wi-Fi (opcional)',
   },
   fr: {
     tagline:'Chat chiffré de bout en bout, sans compte, qui ne vit qu’en RAM.', slogan:'Rien à fuiter. Rien à livrer.',
@@ -1046,7 +1073,10 @@ const STR = {
     micOn:'Micro activé', micOff:'Micro coupé', noInternet:'Pas de connexion internet. Vérifie ton réseau et réessaie.',
     lockOn:'Capture d\'écran bloquée 🔒', lockOff:'Capture d\'écran NON bloquée ⚠️', lockNoApp:'Ouvre l\'app Kyvora pour bloquer la capture',
     joinRefused:'L’hôte ne t’a pas laissé entrer. Tu as peut-être été retiré de cette salle.', notConnected:'Pas de connexion — les messages ne partent pas',
-    retryNow:'Réessayer', stillNoNet:'Toujours pas de connexion. Réessaie dans un instant.',
+    retryNow:'Réessayer', stillNoNet:'Toujours pas de connexion. Réessaie dans un instant.', netStatus:'État de la connexion',
+    netStatusNote:'Quel serveur a répondu, en combien de temps et ce qui a échoué. Touche la barre rouge pour voir.',
+    lanTitle:'Même Wi-Fi (sans serveur)', lanNote:'Les personnes sur le même Wi-Fi peuvent rejoindre avec cette adresse. Pas besoin d’internet.',
+    lanJoinLabel:'Adresse Wi-Fi (facultatif)',
   },
   de: {
     tagline:'Ende-zu-Ende verschlüsselter Chat ohne Konto, der nur im RAM lebt.', slogan:'Nichts zu leaken. Nichts herauszugeben.',
@@ -1121,6 +1151,9 @@ const STR = {
     micOff:'Mikrofon aus', noInternet:'Keine Internetverbindung. Prüfe dein Netzwerk und versuche es erneut.', lockOn:'Bildschirmaufnahme blockiert 🔒',
     lockOff:'Bildschirmaufnahme NICHT blockiert ⚠️', lockNoApp:'Öffne die Kyvora-App, um Aufnahmen zu blockieren', joinRefused:'Der Host hat dich nicht hereingelassen. Du wurdest eventuell aus diesem Raum entfernt.',
     notConnected:'Nicht verbunden — Nachrichten werden nicht gesendet', retryNow:'Erneut versuchen', stillNoNet:'Immer noch keine Verbindung. Versuche es gleich noch einmal.',
+    netStatus:'Verbindungsstatus', netStatusNote:'Welcher Server geantwortet hat, wie schnell und was fehlgeschlagen ist. Tippe auf den roten Balken.',
+    lanTitle:'Gleiches WLAN (kein Server)', lanNote:'Personen im selben WLAN können mit dieser Adresse beitreten. Kein Internet nötig.',
+    lanJoinLabel:'WLAN-Adresse (optional)',
   },
   ar: {
     tagline:'دردشة مشفّرة من الطرف إلى الطرف، بلا حسابات، تعيش في الذاكرة فقط.', slogan:'لا شيء يُسرَّب. لا شيء يُسلَّم.',
@@ -1187,7 +1220,9 @@ const STR = {
     micOn:'الميكروفون مفعّل', micOff:'الميكروفون مغلق', noInternet:'لا يوجد اتصال بالإنترنت. تحقّق من شبكتك وحاول مرة أخرى.',
     lockOn:'تصوير الشاشة محظور 🔒', lockOff:'تصوير الشاشة غير محظور ⚠️', lockNoApp:'افتح تطبيق Kyvora لحظر تصوير الشاشة',
     joinRefused:'لم يسمح لك المضيف بالدخول. ربما تمت إزالتك من هذه الغرفة.', notConnected:'غير متصل — الرسائل لا تُرسل',
-    retryNow:'إعادة المحاولة', stillNoNet:'لا يزال لا يوجد اتصال. حاول بعد قليل.',
+    retryNow:'إعادة المحاولة', stillNoNet:'لا يزال لا يوجد اتصال. حاول بعد قليل.', netStatus:'حالة الاتصال', netStatusNote:'أي خادم استجاب وكم استغرق وما الذي فشل. اضغط على الشريط الأحمر.',
+    lanTitle:'نفس شبكة Wi-Fi (بدون خادم)', lanNote:'من في نفس شبكة Wi-Fi يمكنه الدخول بهذا العنوان. لا حاجة للإنترنت.',
+    lanJoinLabel:'عنوان Wi-Fi (اختياري)',
   },
   ru: {
     tagline:'Чат со сквозным шифрованием, без аккаунтов, живёт только в памяти.', slogan:'Нечего утекать. Нечего передавать.',
@@ -1259,7 +1294,9 @@ const STR = {
     micOn:'Микрофон включён', micOff:'Микрофон выключен', noInternet:'Нет подключения к интернету. Проверьте сеть и повторите попытку.',
     lockOn:'Снимок экрана заблокирован 🔒', lockOff:'Снимок экрана НЕ заблокирован ⚠️', lockNoApp:'Откройте приложение Kyvora, чтобы блокировать снимки',
     joinRefused:'Хост не пустил вас в комнату. Возможно, вас удалили из неё.', notConnected:'Нет соединения — сообщения не отправляются',
-    retryNow:'Повторить', stillNoNet:'Соединения всё ещё нет. Попробуйте чуть позже.',
+    retryNow:'Повторить', stillNoNet:'Соединения всё ещё нет. Попробуйте чуть позже.', netStatus:'Состояние соединения',
+    netStatusNote:'Какой сервер ответил, за сколько и что не удалось. Нажмите на красную полосу.', lanTitle:'Тот же Wi-Fi (без сервера)',
+    lanNote:'Люди в той же сети Wi-Fi войдут по этому адресу. Интернет не нужен.', lanJoinLabel:'Адрес Wi-Fi (необязательно)',
   },
   zh: {
     tagline:'端到端加密、无需账号、只存在于内存中的聊天。', slogan:'无可泄露。无可交出。', sloganShort:'无可泄露。', splashNote:'无需注册。无需邮箱。无需手机号。', enter:'进入应用',
@@ -1305,7 +1342,8 @@ const STR = {
     ringTitle:'铃声', roomExists:'该房间码对应的房间已打开。请向房主索取房间码。', ringTest:'测试铃声', weakSignalNote:'对方一段时间没有信号会显示离线——但不会被移出房间。',
     reconnectingNow:'正在重新连接…', speaker:'扬声器', mute:'静音', speakerOn:'扬声器已开', speakerOff:'扬声器已关', micOn:'麦克风已开', micOff:'麦克风已关',
     noInternet:'没有网络连接。请检查网络后重试。', lockOn:'已阻止屏幕截图 🔒', lockOff:'未阻止屏幕截图 ⚠️', lockNoApp:'请在 Kyvora 应用中打开以阻止截图', joinRefused:'主持人没有让你进入。你可能已被移出此房间。',
-    notConnected:'未连接 — 消息无法发送', retryNow:'重试', stillNoNet:'仍无连接。请稍后再试。',
+    notConnected:'未连接 — 消息无法发送', retryNow:'重试', stillNoNet:'仍无连接。请稍后再试。', netStatus:'连接状态', netStatusNote:'哪个服务器响应、耗时多久、失败原因。点按红色条查看。',
+    lanTitle:'同一 Wi-Fi（无服务器）', lanNote:'同一 Wi-Fi 的人可用此地址加入。无需互联网。', lanJoinLabel:'Wi-Fi 地址（可选）',
   },
   ja: {
     tagline:'エンドツーエンド暗号化、アカウント不要、メモリ上だけで動くチャット。', slogan:'漏れるものはない。渡すものもない。', sloganShort:'漏れるものはない。', splashNote:'登録なし。メールなし。電話番号なし。',
@@ -1357,7 +1395,8 @@ const STR = {
     reconnectingNow:'再接続中…', speaker:'スピーカー', mute:'ミュート', speakerOn:'スピーカーオン', speakerOff:'スピーカーオフ', micOn:'マイクオン',
     micOff:'マイクオフ', noInternet:'インターネット接続がありません。ネットワークを確認して再試行してください。', lockOn:'画面キャプチャをブロック中 🔒', lockOff:'画面キャプチャはブロックされていません ⚠️',
     lockNoApp:'ブロックするには Kyvora アプリで開いてください', joinRefused:'ホストが入室を許可しませんでした。このルームから退出させられた可能性があります。', notConnected:'未接続 — メッセージが送信されません',
-    retryNow:'再試行', stillNoNet:'まだ接続がありません。少し後でもう一度お試しください。',
+    retryNow:'再試行', stillNoNet:'まだ接続がありません。少し後でもう一度お試しください。', netStatus:'接続状態', netStatusNote:'どのサーバーが応答したか、所要時間、失敗理由。赤いバーをタップ。',
+    lanTitle:'同じ Wi-Fi（サーバー不要）', lanNote:'同じ Wi-Fi の人はこのアドレスで参加できます。インターネット不要。', lanJoinLabel:'Wi-Fi アドレス（任意）',
   },
   ko: {
     tagline:'종단간 암호화, 계정 없는, 메모리에만 존재하는 채팅.', slogan:'유출될 것도, 넘길 것도 없습니다.', sloganShort:'유출될 것도 없습니다.', splashNote:'가입 없음. 이메일 없음. 전화번호 없음.',
@@ -1410,7 +1449,9 @@ const STR = {
     ringTest:'벨소리 테스트', weakSignalNote:'잠시 신호가 없는 사람은 오프라인으로 표시될 뿐, 방에서 내보내지지 않습니다.', reconnectingNow:'다시 연결 중…', speaker:'스피커',
     mute:'음소거', speakerOn:'스피커 켜짐', speakerOff:'스피커 꺼짐', micOn:'마이크 켜짐', micOff:'마이크 꺼짐', noInternet:'인터넷에 연결되어 있지 않습니다. 네트워크를 확인한 뒤 다시 시도하세요.',
     lockOn:'화면 캡처 차단됨 🔒', lockOff:'화면 캡처가 차단되지 않음 ⚠️', lockNoApp:'차단하려면 Kyvora 앱에서 여세요', joinRefused:'호스트가 입장을 허용하지 않았습니다. 이 방에서 내보내졌을 수 있습니다.',
-    notConnected:'연결되지 않음 — 메시지가 전송되지 않습니다', retryNow:'다시 시도', stillNoNet:'아직 연결이 없습니다. 잠시 후 다시 시도하세요.',
+    notConnected:'연결되지 않음 — 메시지가 전송되지 않습니다', retryNow:'다시 시도', stillNoNet:'아직 연결이 없습니다. 잠시 후 다시 시도하세요.', netStatus:'연결 상태',
+    netStatusNote:'어떤 서버가 응답했는지, 소요 시간, 실패 이유. 빨간 막대를 탭하세요.', lanTitle:'같은 Wi-Fi (서버 없음)', lanNote:'같은 Wi-Fi에 있는 사람은 이 주소로 참여할 수 있습니다. 인터넷 필요 없음.',
+    lanJoinLabel:'Wi-Fi 주소 (선택)',
   },
   pt: {
     tagline:'Conversa cifrada de ponta a ponta, sem contas, que vive só na RAM.', slogan:'Nada a vazar. Nada a entregar.',
@@ -1482,7 +1523,9 @@ const STR = {
     micOn:'Microfone ligado', micOff:'Microfone desligado', noInternet:'Sem conexão à internet. Verifique sua rede e tente novamente.',
     lockOn:'Captura de tela bloqueada 🔒', lockOff:'Captura de tela NÃO bloqueada ⚠️', lockNoApp:'Abra o app Kyvora para bloquear a captura',
     joinRefused:'O anfitrião não te deixou entrar. Podes ter sido removido desta sala.', notConnected:'Sem ligação — as mensagens não são enviadas',
-    retryNow:'Tentar de novo', stillNoNet:'Ainda sem ligação. Tenta novamente daqui a pouco.',
+    retryNow:'Tentar de novo', stillNoNet:'Ainda sem ligação. Tenta novamente daqui a pouco.', netStatus:'Estado da ligação',
+    netStatusNote:'Que servidor respondeu, em quanto tempo e o que falhou. Toca na barra vermelha.', lanTitle:'Mesmo Wi-Fi (sem servidor)',
+    lanNote:'Quem estiver no mesmo Wi-Fi pode entrar com este endereço. Não precisa de internet.', lanJoinLabel:'Endereço Wi-Fi (opcional)',
   },
   it: {
     tagline:'Chat cifrato end-to-end, senza account, che vive solo nella RAM.', slogan:'Niente da far trapelare. Niente da consegnare.',
@@ -1556,6 +1599,9 @@ const STR = {
     micOff:'Microfono spento', noInternet:'Nessuna connessione internet. Controlla la rete e riprova.', lockOn:'Cattura schermo bloccata 🔒',
     lockOff:'Cattura schermo NON bloccata ⚠️', lockNoApp:'Apri l\'app Kyvora per bloccare la cattura', joinRefused:'L’host non ti ha fatto entrare. Potresti essere stato rimosso da questa stanza.',
     notConnected:'Non connesso — i messaggi non partono', retryNow:'Riprova', stillNoNet:'Ancora nessuna connessione. Riprova tra poco.',
+    netStatus:'Stato della connessione', netStatusNote:'Quale server ha risposto, in quanto tempo e cosa è fallito. Tocca la barra rossa.',
+    lanTitle:'Stesso Wi-Fi (senza server)', lanNote:'Chi è sullo stesso Wi-Fi può entrare con questo indirizzo. Non serve internet.',
+    lanJoinLabel:'Indirizzo Wi-Fi (facoltativo)',
   },
   nl: {
     tagline:'End-tot-end versleutelde chat zonder account, die alleen in RAM leeft.', slogan:'Niets om te lekken. Niets om af te geven.',
@@ -1629,7 +1675,9 @@ const STR = {
     micOn:'Microfoon aan', micOff:'Microfoon uit', noInternet:'Geen internetverbinding. Controleer je netwerk en probeer opnieuw.',
     lockOn:'Schermopname geblokkeerd 🔒', lockOff:'Schermopname NIET geblokkeerd ⚠️', lockNoApp:'Open de Kyvora-app om opnemen te blokkeren',
     joinRefused:'De host heeft je niet toegelaten. Je bent mogelijk uit deze kamer verwijderd.', notConnected:'Niet verbonden — berichten worden niet verzonden',
-    retryNow:'Opnieuw', stillNoNet:'Nog steeds geen verbinding. Probeer het zo opnieuw.',
+    retryNow:'Opnieuw', stillNoNet:'Nog steeds geen verbinding. Probeer het zo opnieuw.', netStatus:'Verbindingsstatus',
+    netStatusNote:'Welke server antwoordde, hoe snel en wat mislukte. Tik op de rode balk.', lanTitle:'Zelfde wifi (geen server)',
+    lanNote:'Mensen op dezelfde wifi kunnen met dit adres deelnemen. Geen internet nodig.', lanJoinLabel:'Wifi-adres (optioneel)',
   },
   pl: {
     tagline:'Czat szyfrowany end-to-end, bez kont, żyjący tylko w RAM.', slogan:'Nic do wycieku. Nic do wydania.', sloganShort:'Nic do wycieku.',
@@ -1701,7 +1749,9 @@ const STR = {
     micOn:'Mikrofon włączony', micOff:'Mikrofon wyłączony', noInternet:'Brak połączenia z internetem. Sprawdź sieć i spróbuj ponownie.',
     lockOn:'Zrzut ekranu zablokowany 🔒', lockOff:'Zrzut ekranu NIEZABLOKOWANY ⚠️', lockNoApp:'Otwórz aplikację Kyvora, aby zablokować zrzuty',
     joinRefused:'Host nie wpuścił cię do pokoju. Być może zostałeś z niego usunięty.', notConnected:'Brak połączenia — wiadomości nie są wysyłane',
-    retryNow:'Ponów', stillNoNet:'Wciąż brak połączenia. Spróbuj za chwilę.',
+    retryNow:'Ponów', stillNoNet:'Wciąż brak połączenia. Spróbuj za chwilę.', netStatus:'Stan połączenia', netStatusNote:'Który serwer odpowiedział, jak szybko i co zawiodło. Dotknij czerwonego paska.',
+    lanTitle:'To samo Wi-Fi (bez serwera)', lanNote:'Osoby w tej samej sieci Wi-Fi dołączą tym adresem. Internet nie jest potrzebny.',
+    lanJoinLabel:'Adres Wi-Fi (opcjonalnie)',
   },
   id: {
     tagline:'Obrolan terenkripsi ujung-ke-ujung, tanpa akun, hanya hidup di RAM.', slogan:'Tidak ada yang bocor. Tidak ada yang diserahkan.',
@@ -1774,7 +1824,9 @@ const STR = {
     speakerOff:'Pengeras suara mati', micOn:'Mikrofon aktif', micOff:'Mikrofon mati', noInternet:'Tidak ada koneksi internet. Periksa jaringan dan coba lagi.',
     lockOn:'Tangkapan layar diblokir 🔒', lockOff:'Tangkapan layar TIDAK diblokir ⚠️', lockNoApp:'Buka aplikasi Kyvora untuk memblokir tangkapan',
     joinRefused:'Host tidak mengizinkanmu masuk. Kamu mungkin telah dikeluarkan dari ruangan ini.', notConnected:'Tidak terhubung — pesan tidak terkirim',
-    retryNow:'Coba lagi', stillNoNet:'Masih tidak ada koneksi. Coba lagi sebentar lagi.',
+    retryNow:'Coba lagi', stillNoNet:'Masih tidak ada koneksi. Coba lagi sebentar lagi.', netStatus:'Status koneksi',
+    netStatusNote:'Server mana yang menjawab, berapa lama, dan apa yang gagal. Ketuk bilah merah.', lanTitle:'Wi-Fi sama (tanpa server)',
+    lanNote:'Orang di Wi-Fi yang sama bisa masuk dengan alamat ini. Tanpa internet.', lanJoinLabel:'Alamat Wi-Fi (opsional)',
   },
   hi: {
     tagline:'एंड-टू-एंड एन्क्रिप्टेड, बिना अकाउंट, सिर्फ़ RAM में जीने वाली चैट।', slogan:'लीक करने को कुछ नहीं। सौंपने को कुछ नहीं।',
@@ -1843,7 +1895,9 @@ const STR = {
     micOn:'माइक्रोफ़ोन चालू', micOff:'माइक्रोफ़ोन बंद', noInternet:'इंटरनेट कनेक्शन नहीं है। अपना नेटवर्क जाँचें और फिर कोशिश करें।',
     lockOn:'स्क्रीन कैप्चर बंद है 🔒', lockOff:'स्क्रीन कैप्चर बंद नहीं है ⚠️', lockNoApp:'स्क्रीन कैप्चर रोकने के लिए Kyvora ऐप खोलें',
     joinRefused:'होस्ट ने आपको अंदर नहीं आने दिया। हो सकता है आपको इस रूम से निकाल दिया गया हो।', notConnected:'कनेक्ट नहीं है — संदेश नहीं जा रहे',
-    retryNow:'फिर कोशिश करें', stillNoNet:'अभी भी कनेक्शन नहीं है। थोड़ी देर बाद फिर कोशिश करें।',
+    retryNow:'फिर कोशिश करें', stillNoNet:'अभी भी कनेक्शन नहीं है। थोड़ी देर बाद फिर कोशिश करें।', netStatus:'कनेक्शन स्थिति',
+    netStatusNote:'कौन सा सर्वर जवाब दिया, कितना समय लगा और क्या विफल हुआ। लाल पट्टी दबाएँ।', lanTitle:'वही Wi-Fi (सर्वर नहीं)',
+    lanNote:'एक ही Wi-Fi पर मौजूद लोग इस पते से जुड़ सकते हैं। इंटरनेट ज़रूरी नहीं।', lanJoinLabel:'Wi-Fi पता (वैकल्पिक)',
   },
 };
 let LANG = 'en';
@@ -1932,6 +1986,7 @@ function screen(id){
   document.querySelectorAll('.screen').forEach(function(s){ s.classList.toggle('active', s.id===id); });
   /* EKRAN DEGISTI: kilit yalnizca oda ekraninda. Baska ekrana gecince ANINDA kaldir. */
   try{
+    if(id!=='screenRoom' && typeof autoFixStop==='function') autoFixStop();
     if(id!=='screenRoom' && typeof nativeSetSecure==='function'){
       window.__secureOn = false;
       if(window.KyvoraNative && window.KyvoraNative.setSecure) window.KyvoraNative.setSecure(false);
@@ -2210,8 +2265,106 @@ function aSeen(id){
 function aPushRoster(){ if(A.room) onServer({t:'members', members:aExport(), hostId:A.room.hostId}); }
 
 /* ---- tasima: coklu broker ---- */
+
+/* ==================== LAN MODU (SUNUCU YOK) ====================
+   Host telefonu ayni Wi-Fi aginda kucuk bir kopru acar; digerleri ona baglanir.
+   Hicbir sunucu, hicbir hesap yok. Wi-Fi yoksa özellik kapali kalir. */
+var LAN={ on:false, ip:null, port:0, last:0, timer:null, hub:null };
+
+function lanNative(){ return (window.KyvoraNative && window.KyvoraNative.lanShare) ? window.KyvoraNative : null; }
+function lanSupported(){ return !!lanNative(); }
+function lanUrlBase(){ return LAN.ip ? ('http://'+LAN.ip+':'+LAN.port) : null; }
+
+/* host: kopruyu ac */
+/* LAN kartini doldur: kullanici adresi gorup paylasabilsin */
+function lanPaintCard(){
+  var card=$('lanCard'); if(!card) return;
+  var field=$('lanJoinField'); 
+  if(LAN.on && LAN.ip){
+    card.style.display='';
+    var addr=LAN.ip+':'+LAN.port;
+    var el=$('lanAddr'); if(el) el.textContent=addr;
+    if(field) field.style.display='';
+    var inp=$('jLan'); if(inp && !inp.value) inp.value=addr;
+  } else {
+    card.style.display='none';
+  }
+  if(field) field.style.display='';   /* katilma alani her zaman gorunur (istege bagli) */
+}
+
+function lanStartHub(){
+  var n=lanNative(); if(!n) return null;
+  var res=null;
+  try{ res = n.lanShare(); }catch(e){ return null; }
+  try{ res = (typeof res==='string') ? JSON.parse(res) : res; }catch(e){ return null; }
+  if(!res || !res.ok){ LAN.on=false; return null; }
+  LAN.on=true; LAN.ip=res.ip; LAN.port=res.port; LAN.hub=true;
+  LAN.last=0;
+  lanPollStart();
+  return res;
+}
+function lanStopHub(){
+  LAN.on=false; LAN.hub=false; lanPollStop();
+  try{ if(lanNative()) lanNative().lanStop(); }catch(e){}
+}
+
+/* herkes: yeni mesajlari cek */
+function lanPollStart(){
+  if(LAN.timer) return;
+  LAN.timer=setInterval(lanPoll, 700);
+  setTimeout(lanPoll, 120);
+}
+function lanPollStop(){ if(LAN.timer){ clearInterval(LAN.timer); LAN.timer=null; } }
+
+var LAN_BUSY=false;
+function lanPoll(){
+  var base=lanUrlBase();
+  if(!base || LAN_BUSY) return;
+  LAN_BUSY=true;
+  var done=function(){ LAN_BUSY=false; };
+  var url=base+'/pull?since='+LAN.last+'&t='+Date.now();
+  var req=new XMLHttpRequest();
+  req.open('GET', url, true);
+  req.timeout=6000;
+  req.onload=function(){
+    done();
+    try{
+      var o=JSON.parse(req.responseText);
+      if(!o || typeof o.n!=='number') return;
+      if(o.n < LAN.last) LAN.last=0;                 // kopru sifirlandi
+      var msgs=o.msgs||[];
+      for(var i=0;i<msgs.length;i++){
+        try{ aOnMessage(msgs[i]); }catch(e){}
+      }
+      LAN.last=o.n;
+      if(msgs.length && typeof setConn==='function') setConn(true);
+    }catch(e){}
+  };
+  req.onerror=function(){ done(); if(typeof setConn==='function' && roomVisible()) setConn(false); };
+  req.ontimeout=function(){ done(); };
+  try{ req.send(); }catch(e){ done(); }
+}
+function lanPush(o){
+  var base=lanUrlBase(); if(!base) return false;
+  try{
+    var req=new XMLHttpRequest();
+    req.open('POST', base+'/push?t='+Date.now(), true);
+    req.setRequestHeader('Content-Type','application/json');
+    req.timeout=6000;
+    req.send(JSON.stringify(o));
+    return true;
+  }catch(e){ return false; }
+}
+
 function aNetSend(o){
   o.mid = o.mid || (S.memberId+'-'+Math.random().toString(36).slice(2,9));
+  if(LAN.on && lanUrlBase()){
+    if(!lanPush(o)){
+      A.outbox.push(o);
+      if(A.outbox.length>120) A.outbox.shift();
+    }
+    return o.mid;
+  }
   if(!mqttUp()){                       // baglanti yok -> kuyrukla
     A.outbox.push(o);
     if(A.outbox.length>120) A.outbox.shift();
@@ -2225,6 +2378,7 @@ function aNetSend(o){
   return o.mid;
 }
 function mqttUp(){
+  if(LAN.on && lanUrlBase()) return true;      /* LAN modunda baglanti = kopru */
   var any=false;
   Object.keys(S.clients||{}).forEach(function(k){ if(S.clients[k] && S.clients[k].connected) any=true; });
   return any;
@@ -2242,18 +2396,30 @@ function aFlush(){
 }
 
 /* Baz broker'a baglan (bir kez kurulur, kalici). */
+var BRK={};   /* idx -> {url, state:'idle|try|ok|fail', ms, err} */
+function brkSet(i,st,extra){
+  BRK[i]=BRK[i]||{};
+  BRK[i].url=BROKERS[i];
+  BRK[i].state=st;
+  if(extra){ for(var k in extra) BRK[i][k]=extra[k]; }
+  try{ if(typeof paintNetStatus==='function') paintNetStatus(); }catch(e){}
+}
+
 function aConnectBroker(url, idx){
   return new Promise(function(res){
     var c;
     try{
       c = mqtt.connect(url, {clientId:'kv'+Math.random().toString(16).slice(2,10),
         keepalive:25, clean:true, reconnectPeriod:1500, connectTimeout:9000, protocolVersion:4});
-    }catch(e){ return res(false); }
+    }catch(e){ brkSet(idx,'fail',{err:'connect-throw'}); return res(false); }
     S.clients[idx]=c;
     var ok=false;
-    var to=setTimeout(function(){ if(!ok) res(false); },10000);
+    var t0=Date.now();
+    brkSet(idx,'try',{ms:0});
+    var to=setTimeout(function(){ if(!ok){ brkSet(idx,'fail',{ms:Date.now()-t0,err:'timeout'}); res(false); } },10000);
     c.on('connect', function(){
       ok=true; clearTimeout(to);
+      brkSet(idx,'ok',{ms:Date.now()-t0});
       try{
         c.subscribe(TOPIC_APP+'/'+S.roomId, {qos:0}, function(){
           S.mqttOnline=true;
@@ -2266,7 +2432,10 @@ function aConnectBroker(url, idx){
     c.on('message', function(topic,payload){ aOnMessage(payload); });
     c.on('reconnect', function(){});
     c.on('close', function(){ /* mqtt.js kendi yeniden baglanir */ });
-    c.on('error', function(){ if(!ok){ clearTimeout(to); res(false); } });
+    c.on('error', function(e){
+      if(!ok){ clearTimeout(to); brkSet(idx,'fail',{ms:Date.now()-t0,err:((e&&e.message)||'error').slice(0,28)}); res(false); }
+      else brkSet(idx,'down',{err:((e&&e.message)||'error').slice(0,28)});
+    });
   });
 }
 function aOnMessage(payload){
@@ -2755,15 +2924,28 @@ async function autoOpen(mode){
   /* ODA KURMA: kimseyi bekleme. Baglanti zaten kuruluysa aninda devam et;
      degilse en fazla 4 sn bekle, sonra odayi yine ac (baglanti arkada tamamlanir). */
   if(mode==='create'){
-    /* ODA ACILMASI AGI BEKLEMEZ: oda aninda hazir olur, baglanti arkada kurulur.
-       (Onceki hata: halka acik brokerlar yavassa "oda acma calismiyor" gorunuyordu.) */
-    if(!mqttUp()){ aConnectAll().catch(function(){}); }
+    /* 1) LAN KOPRUSU: ayni Wi-Fi'daki cihazlar dogrudan baglanir (sunucu yok) */
+    var lanRes=null;
+    try{ lanRes = lanStartHub(); }catch(e){}
+    LAN.hub = !!lanRes;
+    /* 2) LAN calismiyorsa yedek olarak internet koprusu de denenir */
+    if(!LAN.on && !mqttUp()){ aConnectAll().catch(function(){}); }
   } else {
-    /* KATILMA: baglanti SART (oda kodunu dinlemek icin). Basarisizsa ANINDA net hata. */
-    var okJoin=false;
-    try{ okJoin = await aConnectAll(); }catch(e){ okJoin=false; }
-    if(!okJoin || !mqttUp()){
-      throw new Error(T.noInternet || 'No internet connection. Check your network and try again.');
+    /* KATILMA: LAN adresi girildiyse DOGRUDAN ona baglan (internet gerekmez) */
+    var lanEntered='';
+    try{ lanEntered = cleanName($('jLan')?$('jLan').value:'').replace(/\s/g,''); }catch(e){}
+    if(lanEntered){
+      var parts=lanEntered.replace('http://','').replace('https://','').split(':');
+      var lip=parts[0], lport=parseInt(parts[1]||'8791',10);
+      if(lip){ LAN.on=true; LAN.ip=lip; LAN.port=lport||8791; LAN.last=0; lanPollStart(); }
+    }
+    /* KATILMA: LAN yoksa internet koprusu */
+    if(!LAN.on && !mqttUp()){
+      var okJoin=false;
+      try{ okJoin = await aConnectAll(); }catch(e){ okJoin=false; }
+      if(!okJoin && !mqttUp()){
+        throw new Error(T.noInternet || 'No internet connection. Check your network and try again.');
+      }
     }
   }
   A.room={members:{}, hostId:null, hostReason:'creator', hostSince:aNow()};
@@ -3041,6 +3223,7 @@ $('btnDoCreate').onclick=async function(){
     const k=await derive(S.code); S.keys=k; S.roomId=k.roomId;
     await openSocket('create');
     $('newCode').textContent=fmtCode(S.code);
+    setTimeout(lanPaintCard, 50); setTimeout(lanPaintCard, 600); setTimeout(lanPaintCard, 1800);
     $('cStep1').style.display='none'; $('cStep2').style.display='';
     buzz(20);
   }catch(e){ showErr('cErr',e.message||T.serveErr); }
@@ -3133,6 +3316,7 @@ function retry(){
         S.connected=true; aHeartbeat(); aFullSync(); setConn(true); toast(T.reconnected);
       }catch(e){
         tries++;
+        try{ autoFixStart(); }catch(e2){}
         clearTimeout(S.reconnect);
         S.reconnect=setTimeout(arguments.callee, Math.min(1500*Math.pow(1.6,tries), 20000));
       }
@@ -3298,12 +3482,57 @@ function setConn(on){ S.connected=on; $('connDot').classList.toggle('off',!on); 
 /* Oda icinde baglanti yoksa ACIK uyari: "bagli degil" yazar, tek dokunusla onarir.
    (Onceki hata: baglanti sessizce yoktu; mesaj gitmiyor, kimse girmiyor,
     kullanici "her sey bozuk" diyordu ve sebebi gorunmuyordu.) */
+/* OTOMATIK ONARIM: oda ekraninda baglanti yoksa kendi kendine yeniden dener.
+   Kullanici "bozuk" gormesin; baglanti gelince serit kaybolur. */
+var AUTO_FIX_TIMER=null, AUTO_FIX_N=0;
+function autoFixStart(){
+  if(AUTO_FIX_TIMER) return;
+  AUTO_FIX_N=0;
+  AUTO_FIX_TIMER=setInterval(function(){
+    if(!roomVisible() || S.leaveCalled){ autoFixStop(); return; }
+    if(mqttUp()){ autoFixStop(); paintNetBar(true); return; }
+    if(AUTO_FIX_N++ > 24){ autoFixStop(); return; }   /* ~2 dk sonra dur */
+    try{ S._connectPromise=null; }catch(e){}
+    aConnectAll().then(function(ok){
+      if(ok && roomVisible()){ setConn(true); try{ aHeartbeat(); aFullSync(); }catch(e){} paintNetBar(true); }
+      else paintNetBar(false);
+    }).catch(function(){ paintNetBar(false); });
+  }, 5000);
+}
+function autoFixStop(){ if(AUTO_FIX_TIMER){ clearInterval(AUTO_FIX_TIMER); AUTO_FIX_TIMER=null; } }
+
 function paintNetBar(on){
   var bar=$('netBar'); if(!bar) return;
   if(on===true || !roomVisible()){ bar.style.display='none'; return; }
   bar.style.display='flex';
   var btn=$('netBarBtn'); if(btn) btn.textContent = T.retryNow || 'Retry';
   var txt=$('netBarTxt'); if(txt) txt.textContent = T.notConnected || 'Not connected';
+}
+/* NE OLDUGUNU EKRANA YAZ: hangi sunucu, kac ms, hata mesaji.
+   Kullanici "calismiyor" demek zorunda kalmasin; sebebi ekranda gorunsun. */
+function netStatusText(){
+  var rows=[];
+  for(var i=0;i<BROKERS.length;i++){
+    var b=BRK[i]||{state:'idle'};
+    var host='';
+    try{ host=new URL(BROKERS[i]).host; }catch(e){ host=BROKERS[i]; }
+    var st = b.state==='ok'   ? ('OK '+ (b.ms||0) +'ms')
+           : b.state==='try'  ? 'deneniyor…'
+           : b.state==='down' ? ('düştü '+ (b.err||''))
+           : b.state==='fail' ? ('başarısız '+(b.ms?b.ms+'ms ':'')+(b.err||''))
+           : 'bekliyor';
+    rows.push(host+' → '+st);
+  }
+  var prefs='salt-okuma relay: '+(store.get('kyvora_relay','')||'yok');
+  return rows.join('\n')+'\n\n'+prefs+'\nWebView: '+(window.__wv||'?')+'\n';
+}
+function openNetSheet(){
+  var el=$('netTxt');
+  if(el) el.textContent = netStatusText();
+  var sh=$('sheetNet'); if(sh) sh.classList.add('on');
+}
+function paintNetStatus(){
+  var el=$('netTxt'); if(el) el.textContent = netStatusText();
 }
 function repairNet(){
   var bar=$('netBar'); 
@@ -3347,7 +3576,7 @@ function enterRoom(){
   applySecure();
   setTimeout(function(){ if(roomVisible()) nativeSetSecure(!!ROOM_SET.secure); paintSecureState(); },60);
   setTimeout(paintSecureState, 900);
-  setTimeout(function(){ paintNetBar(mqttUp()); }, 700);
+  setTimeout(function(){ paintNetBar(mqttUp()); if(!mqttUp()) autoFixStart(); }, 700);
   setTimeout(function(){ paintNetBar(mqttUp()); }, 2600);
   setTimeout(function(){ paintNetBar(mqttUp()); }, 6000);
   setTimeout(paintSecureState, 2000);
@@ -4638,6 +4867,9 @@ function paintOnceBtn(){
 /* secenek anahtarlari */
 $('optSecure').onclick=function(){ turnOnSecure(!(ROOM_SET.secure)); };
 try{ $('netBarBtn').onclick=function(){ repairNet(); }; }catch(e){}
+try{ $('netBarTxt').onclick=function(){ openNetSheet(); }; }catch(e){}
+try{ $('netClose').onclick=function(){ $('sheetNet').classList.remove('on'); }; }catch(e){}
+try{ $('netRefresh').onclick=function(){ paintNetStatus(); repairNet(); }; }catch(e){}
 $('tglSecure').onclick=function(){ turnOnSecure(!(ROOM_SET.secure)); };
 $('optApprove').onclick=function(){ turnOnApprove(!ROOM_SET.approve); };
 $('tglApprove').onclick=function(){ turnOnApprove(!ROOM_SET.approve); };
