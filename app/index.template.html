@@ -2779,9 +2779,17 @@ function boot(){
   S.mode  = store.get('kyvora_mode','auto');   // VARSAYILAN: otomatik, sunucu gerekmez
   paintModeLabel();
   loadPrefs();
-  ROOM_SET.secure = PREF.secure;
-  ROOM_SET.approve = PREF.approve;
+  /* KAYITLI degeri kullan: kullanici kilidi kapattiysa acilista geri acilmaz.
+     (Onceki hata: ROOM_SET.secure her acilista PREF.secure'e esitleniyordu ve
+      "kapatildi" bilgisi kayboluyordu.) */
+  roomSecure = (store.get('kyvora_room_secure','') !== '') ? (store.get('kyvora_room_secure')==='1')
+                                                          : !!PREF.secure;
+  ROOM_SET.secure = roomSecure;
+  ROOM_SET.approve = (store.get('kyvora_room_approve','')!=='') ? (store.get('kyvora_room_approve')==='1')
+                                                               : !!PREF.approve;
   wireDisclaimer();
+  /* acilis: ana ekran -> kilit kesinlikle kapali olsun (native durum netlesir) */
+  try{ if(window.KyvoraNative && window.KyvoraNative.setSecure) window.KyvoraNative.setSecure(false); }catch(e){}
   if(discAccepted()) screen('screenSplash'); else showDisclaimer();
 }
 function paintModeLabel(){
@@ -2845,7 +2853,9 @@ $('btnDoCreate').onclick=async function(){
   try{
     store.set('kyvora_name',name); S.name=name;
     S.roomName=cleanName($('cRoom').value||'');
-    applySecure();
+    /* oda ayarlari: kayitli deger + gizlilik kilidi istege bagli */
+    ROOM_SET.secure = roomSecure;
+    if(roomSecure) applySecure(); else nativeSetSecure(false);
     S.code=newCode();
     const k=await derive(S.code); S.keys=k; S.roomId=k.roomId;
     await openSocket('create');
@@ -3120,6 +3130,7 @@ function enterRoom(){
   renderRoomTitle();
   screen('screenRoom'); setConn(true); updateRoomSub();
   applySecure();
+  setTimeout(function(){ if(roomVisible()) nativeSetSecure(!!ROOM_SET.secure); },60);
   sys(T.sysOpen);
   if(S.hostId===S.memberId||!S.hostId) sys(T.sysHostYou);
   showEmptyHint();
@@ -3489,7 +3500,8 @@ function reset(msg){
   for(const k in shownMsgs) delete shownMsgs[k];
   $('msgs').innerHTML=''; $('typing').classList.remove('on');
   clearKnock(); endCall(null,true); onceArmed=false; paintOnceBtn();
-  nativeSetSecure(false);
+  try{ if(window.KyvoraNative && window.KyvoraNative.setSecure) window.KyvoraNative.setSecure(false); }catch(e){}
+  window.__secureOn=false;
   screen('screenHome');
   if(msg) toast(msg,2800);
 }
@@ -3497,16 +3509,39 @@ function reset(msg){
 
 /* ==================== PRIVACY LOCK (FLAG_SECURE) ==================== */
 var ROOM_SET={secure:true, approve:false};
-function nativeSetSecure(on){
-  try{ if(window.KyvoraNative && window.KyvoraNative.setSecure) window.KyvoraNative.setSecure(!!on); }catch(e){}
+var roomSecure=true;      /* bu cihazda secilen oda gizlilik kilidi degeri */
+/* FLAG_SECURE yalnizca SOHBET EKRANI gorunurken uygulanir.
+   Ekran goruntusu / kayit engeli "o an gorunen ekrana" uygulanir; ana ekranda
+   kilit acik kalmamali. Ekran gizliyse (asagiya atildiysa) pencere
+   degistirilmez: Android o an ekran goruntusu cekmez. */
+function roomVisible(){
+  try{ return document.getElementById('screenRoom').classList.contains('active'); }catch(e){ return false; }
 }
+function visNow(){
+  try{ return document.visibilityState!=='hidden' && window.__kyvoraVisible!==false; }catch(e){ return true; }
+}
+function nativeSetSecure(on){
+  on = !!on && roomVisible();          // oda ekrani yoksa asla kilitleme
+  if(!visNow()) return;                // gizliyken pencere ayarina dokunma
+  try{ if(window.KyvoraNative && window.KyvoraNative.setSecure) window.KyvoraNative.setSecure(on); }catch(e){}
+  window.__secureOn = on;
+}
+/* gorunur hale geldiginde kilidi yeniden uygula */
+function reapplySecure(){ nativeSetSecure(!!ROOM_SET.secure); }
 function applySecure(){
+  /* oda ekrani daha cizilmeden cagrilirsa bir sonraki karede tekrar dene */
+  if(!roomVisible()){
+    requestAnimationFrame(function(){ if(roomVisible()) nativeSetSecure(!!ROOM_SET.secure); });
+    return;
+  }
   nativeSetSecure(!!ROOM_SET.secure);
 }
 function turnOnSecure(on){
   if(typeof iAmHost==='function' && !iAmHost() && S.memberId){ toast(T.notHost,2400); return; }
   ROOM_SET.secure=!!on;
-  store.set('kyvora_secure', ROOM_SET.secure?'1':'0');
+  roomSecure=!!on;
+  store.set('kyvora_secure', ROOM_SET.secure?'1':'0');            /* tercih (yeni odalar) */
+  store.set('kyvora_room_secure', ROOM_SET.secure?'1':'0');       /* bu odanin degeri  */
   applySecure();
   $('tglSecure').classList.toggle('on', ROOM_SET.secure);
   $('optSecure').classList.toggle('on', ROOM_SET.secure);
@@ -3540,6 +3575,7 @@ function adoptRoomSettings(appr, secure){
 function turnOnApprove(on){
   if(typeof iAmHost==='function' && !iAmHost() && S.memberId){ toast(T.notHost,2400); return; }
   ROOM_SET.approve=!!on;
+  store.set('kyvora_room_approve', ROOM_SET.approve?'1':'0');
   $('tglApprove').classList.toggle('on', ROOM_SET.approve);
   $('optApprove').classList.toggle('on', ROOM_SET.approve);
   broadcastRoomSettings();

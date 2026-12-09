@@ -50,6 +50,8 @@ public class MainActivity extends Activity {
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     private int audioMode = AudioManager.MODE_NORMAL;
+    /** true = oda ekrani acik ve gizlilik kilidi isteniyor (yalnizca o zaman FLAG_SECURE). */
+    private volatile boolean secureWanted = false;
     private final android.os.Handler pump = new android.os.Handler(android.os.Looper.getMainLooper());
     private boolean pumping = false;
     private final Runnable pumpTask = new Runnable() {
@@ -261,11 +263,15 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
-        // gecmis uygulamalar onizlemesinde icerik gorunmesin (RAM-only + gizlilik)
+        // gecmis uygulamalar onizlemesinde icerik gorunmesin.
+        // ONEMLI: kilit yalnizca oda ekrani acikken uygulanir; ana ekranda
+        // ekran goruntusu alinabilsin. Kilidi burada acip kapatmiyoruz.
         try {
-            Window w = getWindow();
-            if ((w.getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE) == 0) {
-                w.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            if (secureWanted && !isFinishing()) {
+                Window w = getWindow();
+                if ((w.getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE) == 0) {
+                    w.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                }
             }
         } catch (Exception ignored) {}
         // WebView'i dondur MUYORUZ: arka planda JS sayaclari, arama sesi ve
@@ -299,6 +305,12 @@ public class MainActivity extends Activity {
         if (web != null) web.onResume();
         notifyWeb(true);
         if (audioMode == AudioManager.MODE_IN_COMMUNICATION) { keepAudioFocus(); startPump(); }
+        // ekran donusunde pencere bayragi kaybolabiliyor: istenen durumu yeniden uygula
+        try {
+            Window w = getWindow();
+            if (secureWanted) w.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            else w.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        } catch (Exception ignored) {}
     }
 
     @Override
@@ -450,6 +462,7 @@ public class MainActivity extends Activity {
         /** Ekran goruntusu / kayit engeli (FLAG_SECURE). */
         @JavascriptInterface
         public void setSecure(final boolean on) {
+            secureWanted = on;
             runOnUiThread(new Runnable() {
                 @Override public void run() {
                     try {
@@ -459,9 +472,20 @@ public class MainActivity extends Activity {
                         } else {
                             w.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
                         }
+                        // pencere bayragi degisti -> bazi cihazlarda yeniden cizim gerekir
+                        if (web != null) web.invalidate();
                     } catch (Exception ignored) {}
                 }
             });
+        }
+
+        /** Su an gercekten kilitli mi (JS tarafi dogrulama icin). */
+        @JavascriptInterface
+        public boolean secureActive() {
+            try {
+                return (getWindow().getAttributes().flags
+                        & WindowManager.LayoutParams.FLAG_SECURE) != 0;
+            } catch (Exception e) { return false; }
         }
 
         @JavascriptInterface

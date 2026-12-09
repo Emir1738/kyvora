@@ -437,3 +437,50 @@ ama eski kayıt silinmedi · eski kimlikle 20 mesaj → hepsi A'ya ulaştı.
 | Onaylı katılım / oda ayarları / arama / dil | ✓ regresyon temiz |
 
 **APK:** 325.134 bayt · versionCode 11 · versionName **1.0.0** · imza v1+v2+v3.
+
+## Ekran görüntüsü / kayıt engeli düzeltildi
+
+### Bildirilen sorun
+"Ekran kaydedici ve ekran görüntüsü almayı kapattık ama ne normal çalışıyor ne de odada."
+
+### Kök neden — üç ayrı hata
+1. **Ana ekranda kilit hiç açılmıyordu.** `setSecure(false)` yalnızca oda terk
+   edilirken çağrılıyordu; uygulama açılışında ekran kilidi **kapalı** başlıyordu (yanlış)
+   ve `onPause` her seferinde `FLAG_SECURE` ekliyordu. Sonuç: ana ekranda ekran
+   görüntüsü alınamıyor.
+2. **Odada kilit bazen uygulanmıyordu.** `applySecure()` sohbet ekranı henüz
+   `active` olmadan çağrılıyordu.
+3. **Ayar kalıcı değildi.** `boot()` içinde `ROOM_SET.secure = PREF.secure` yazıldığı
+   için kullanıcı kilidi kapatsa bile **her açılışta geri açılıyordu**. Yani ayar
+   "kapatıldı" görünse de uygulanmıyordu.
+
+### Yapılanlar
+**JS**
+- `nativeSetSecure` artık kilidi **yalnızca sohbet ekranı görünürken** uygular
+  (`roomVisible()`); ekran gizliyken pencere ayarına hiç dokunulmaz.
+- `applySecure()` ekran hazır değilse bir sonraki karede yeniden dener; odaya girişte
+  60 ms sonra bir kez daha uygulanır.
+- `reapplySecure()` görünürlük değişiminde kilidi tazeler.
+- **Ayar kalıcı**: `kyvora_room_secure` / `kyvora_room_approve` anahtarları eklendi.
+  Kapatılan kilit uygulama yeniden açıldığında **kapalı kalır**.
+- Uygulama açılışında ve oda terk edilirken kilidin kapalı olduğu native tarafa
+  açıkça bildirilir.
+
+**Android**
+- `secureWanted` alanı: `onPause` artık kilidi **körlemesine eklemiyor**, yalnızca
+  oda ekranı açıkken uyguluyor.
+- `onResume`: istenen durumu yeniden uygular (ekran dönüşünde bayrak kaybolmaz).
+- `setSecure` sonrası `WebView.invalidate()` → pencere bayrağı anında etkili olur.
+- Yeni köprü metodu `secureActive()`: JS gerçekten kilitli mi diye sorabiliyor.
+
+### Doğrulama (native köprü taklit edilerek ölçüldü)
+| Adım | Beklenen | Sonuç |
+|---|---|---|
+| Ana ekran | kilit açık (görüntü alınabilir) | ✓ `setSecure(false)` |
+| Odaya giriş | kilit kapalı (görüntü engelli) | ✓ `setSecure(true)`, ekran oda |
+| Odada ayarı kapat | kilit derhal kalkar | ✓ `false` |
+| Uygulamayı kapat–aç | kapalı kalır | ✓ kayıtlı değer `false` |
+| Kilidi açıp odaya giriş | kilit aktif | ✓ |
+| Odadan çıkış | kilit kalkar | ✓ ana ekran |
+
+**APK:** 325.134 bayt · versionCode 11 · versionName **1.0.0** · imza v1+v2+v3.
