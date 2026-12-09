@@ -45,13 +45,16 @@ public class MainActivity extends Activity {
     private static final String ORIGIN = "https://appassets.kyvora/";
     private static final int REQ_PICK = 1001;
 
-    private WebView web;
+    private SecureWebView web;
     private ValueCallback<Uri[]> pendingPick;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     private int audioMode = AudioManager.MODE_NORMAL;
     /** true = oda ekrani acik ve gizlilik kilidi isteniyor (yalnizca o zaman FLAG_SECURE). */
     private volatile boolean secureWanted = false;
+    /** pencerede gercekten uygulanan durum (dogrulama icin) */
+    private volatile boolean secureApplied = false;
+    private android.os.Handler mainHandler;
     private final android.os.Handler pump = new android.os.Handler(android.os.Looper.getMainLooper());
     private boolean pumping = false;
     private final Runnable pumpTask = new Runnable() {
@@ -104,13 +107,14 @@ public class MainActivity extends Activity {
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.parseColor("#0B0A14"));
 
-        web = new WebView(this);
+        web = new SecureWebView(this);
         web.setBackgroundColor(Color.parseColor("#0B0A14"));
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setVerticalScrollBarEnabled(false);
         web.setHorizontalScrollBarEnabled(false);
 
         WebSettings s = web.getSettings();
+        mainHandler = new android.os.Handler(android.os.Looper.getMainLooper());
         s.setJavaScriptEnabled(true);
         // modern JS (async/await) icin: eski WebView'larda da calissin
         try { s.setJavaScriptCanOpenWindowsAutomatically(false); } catch (Exception ignored) {}
@@ -137,6 +141,16 @@ public class MainActivity extends Activity {
                 WebView.setWebContentsDebuggingEnabled(true);
             }
         }
+
+        /* Ekran goruntusu / kayit: WebView icerigi Surface'e yazilirsa bazi
+           kayit uygulamalari pencere bayragini atlayabiliyor. Bu yuzden
+           yalnizca oda ekraninda icerik Surface'e konur; diger zaman normal
+           (donanim) cizim kullanilir ve ekran goruntusu sorunsuz alinir. */
+        try {
+            if (Build.VERSION.SDK_INT >= 16) {
+                web.setLayerType(secureWanted ? View.LAYER_TYPE_SOFTWARE : View.LAYER_TYPE_HARDWARE, null);
+            }
+        } catch (Exception ignored) {}
 
         // arama sirasinda ekran kapanmasin
         try { getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); } catch (Exception ignored) {}
@@ -262,6 +276,51 @@ public class MainActivity extends Activity {
                         if (!handled) moveTaskToBack(true);
                     }
                 });
+    }
+
+    /**
+     * Ekran goruntusu / ekran kaydi kilidini UYGULAR.
+     * Tek yol: pencere bayragi. Bayragin gercekten oturdugunu dogrular ve
+     * oturmadiysa yeniden dener (bazi OEM cihazlarda ilk deneme kayboluyor).
+     */
+    private void applySecureNow(final boolean on) {
+        if (secureWanted != on) return;          // daha yeni bir istek var
+        try {
+            Window w = getWindow();
+            if (w == null) { // pencere henuz yok: sonra tekrar dene
+                if (mainHandler != null) mainHandler.postDelayed(new Runnable() {
+                    @Override public void run() { applySecureNow(on); }
+                }, 200);
+                return;
+            }
+            if (on) {
+                w.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            } else {
+                w.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            }
+            // bayrak gercekten oturdu mu?
+            boolean has = (w.getAttributes().flags
+                    & WindowManager.LayoutParams.FLAG_SECURE) != 0;
+            if (has != on) {
+                try {
+                    WindowManager.LayoutParams lp = w.getAttributes();
+                    if (on) lp.flags |= WindowManager.LayoutParams.FLAG_SECURE;
+                    else    lp.flags &= ~WindowManager.LayoutParams.FLAG_SECURE;
+                    w.setAttributes(lp);
+                } catch (Exception ignored) {}
+            }
+            if (web != null) {
+                web.setSecureWanted(on);   // WebView tarafinda da ayni karar
+                try {
+                    if (Build.VERSION.SDK_INT >= 16) {
+                        web.setLayerType(on ? View.LAYER_TYPE_SOFTWARE
+                                            : View.LAYER_TYPE_HARDWARE, null);
+                    }
+                } catch (Exception ignored) {}
+                web.invalidate();
+            }
+            secureApplied = on;
+        } catch (Exception ignored) {}
     }
 
     /** Eski WebView (Chrome < 55) async/await desteklemez: kullaniciya soyle. */
@@ -504,27 +563,28 @@ public class MainActivity extends Activity {
             secureWanted = on;
             runOnUiThread(new Runnable() {
                 @Override public void run() {
-                    try {
-                        Window w = getWindow();
-                        if (on) {
-                            w.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-                        } else {
-                            w.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
-                        }
-                        // pencere bayragi degisti -> bazi cihazlarda yeniden cizim gerekir
-                        if (web != null) web.invalidate();
-                    } catch (Exception ignored) {}
+                    applySecureNow(on);
                 }
             });
+            /* bazı cihazlarda ilk cagri pencere hazir olmadan gelir: tekrar dene */
+            if (mainHandler != null) {
+                mainHandler.postDelayed(new Runnable() {
+                    @Override public void run() { if (secureWanted == on) applySecureNow(on); }
+                }, 120);
+                mainHandler.postDelayed(new Runnable() {
+                    @Override public void run() { if (secureWanted == on) applySecureNow(on); }
+                }, 500);
+            }
         }
 
         /** Su an gercekten kilitli mi (JS tarafi dogrulama icin). */
         @JavascriptInterface
         public boolean secureActive() {
             try {
-                return (getWindow().getAttributes().flags
-                        & WindowManager.LayoutParams.FLAG_SECURE) != 0;
-            } catch (Exception e) { return false; }
+                WindowManager.LayoutParams lp = getWindow().getAttributes();
+                return (lp.flags & WindowManager.LayoutParams.FLAG_SECURE) != 0
+                        && secureApplied;
+            } catch (Exception e) { return secureApplied; }
         }
 
         @JavascriptInterface

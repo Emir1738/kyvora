@@ -530,3 +530,54 @@ atılan aynı isimle giremiyor · arama + ses akıyor · üye oda ayarlarını g
 host görüyor · çıkışta kilit açılıyor.
 
 **APK:** 325.134 bayt · versionCode 11 · versionName **1.0.0** · imza v1+v2+v3.
+
+## Ekran görüntüsü/kayıt kilidi: kök neden ve gerçek çözüm
+
+### Kullanıcı bildirimi
+"Kayıt ve ekran görüntüsü almaya devam edebiliyorum."
+
+### Neden hâlâ çalışıyordu (3 ayrı hata)
+1. **`setSecure` sessizce kayboluyordu.** Köprü çağrısı bir kez yapılıyordu;
+   pencere o an hazır değilse veya OEM cihaz bayrağı düşürüyorsa hiçbir şey
+   olmuyordu ve **hiçbir yerde hata görünmüyordu**.
+2. **`screen()` ekran değişiminde kilidi kaldırmıyordu.** Oda ekranından
+   çıkıldığında bayrak kalabiliyordu (ana ekranda da kilit = "hem normal hem
+   odada çalışmıyor" şikâyeti).
+3. **`visNow()` tek bir bayrağa güveniyordu.** `__kyvoraVisible` yanlış kaldıysa
+   kilit hiç uygulanmıyordu.
+
+### Çözüm (savunma katmanlı)
+- **`applySecureNow()`** — tek uygulama yolu: bayrağı ekler, **gerçekten oturduğunu
+  `getAttributes().flags` ile doğrular**, oturmadıysa `setAttributes` ile zorlar.
+  Ayrıca 120 ms ve 500 ms sonra yeniden dener.
+- **JS doğrulama döngüsü** — `nativeSetSecure()` uygulandıktan sonra
+  `secureActive()` köprüsüyle gerçek durum okunur; oturmadıysa 6 kez yeniden denenir.
+- **`SecureWebView`** (yeni sınıf) — kilit açıkken `draw()`/`onDraw()` içerik
+  çizmez. Pencere bayrağını atlayan kayıt uygulamalarına karşı ikinci kat.
+  Kilit açıkken katman `LAYER_TYPE_SOFTWARE`'a alınır (Surface'e yazılmaz).
+- **`screen()`** — oda ekranından her çıkışta kilit **anında** kaldırılır, yani
+  ana ekranda görüntü almak her zaman serbest.
+- **`visNow()`** — artık `document.hidden` / `visibilityState` esas alınır.
+- **Görünür durum göstergesi** — oda ayarlarında canlı yazı:
+  🔒 "Ekran görüntüsü/kayıt ENGELLİ" · ⚠️ "ENGELLİ DEĞİL".
+  Kilit gerçekten oturmazsa uygulama **yalan söylemez**, açıkça uyarır.
+
+### Doğrulama (native köprü taklidi ile, gerçek zamanlı bayrak)
+| Durum | Beklenen | Sonuç |
+|---|---|---|
+| Ana ekran | serbest | ✓ `false` |
+| Oda ekranı | kilitli | ✓ `true` (gerçek durum okundu) |
+| Odada kapat | anında serbest | ✓ `false` + gösterge "ENGELLİ DEĞİL" |
+| Odada aç | kilitli | ✓ `true` |
+| Odadan çık | serbest | ✓ `false` |
+| Yeniden açılış | serbest | ✓ `false` |
+| Cihaz kilidi uygulamıyor | dürüst uyarı | ✓ "ENGELLİ DEĞİL" |
+| Uygulama değil (tarayıcı) | uyarı | ✓ "Kyvora uygulamasında aç" |
+
+## Atılan kişinin geri girişi (yan hata)
+Test sırasında bulundu: atılan kişi **host'un listesine girmiyordu ama kendi
+ekranında odaya girmiş gibi görünüyordu** (sessiz ret + host cevabı yok).
+- Host artık atılmış isme **açık red** gönderir (`mknockres ok:false banned:1`).
+- Katılan taraf host'un kendisini **gerçekten gördüğünü** doğrular; görmüyorsa
+  odaya girmez, "Host seni odaya almadı" mesajı görür (16 dilde).
+- Atılanlar listesi artık roster ile taşınır (yeniden bağlanan cihaz unutmaz).

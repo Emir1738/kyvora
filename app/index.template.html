@@ -640,6 +640,7 @@
       <div class="swt"><b data-i18n="privacyLock"></b><span data-i18n="privacyLockNote"></span></div>
       <div class="tgl" id="tglSecure"></div>
     </div>
+    <div id="secState" class="tiny" style="margin:-6px 0 12px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04);text-align:center"></div>
     <div class="sw">
       <div class="swt"><b data-i18n="approveJoin"></b><span data-i18n="approveJoinNote"></span></div>
       <div class="tgl" id="tglApprove"></div>
@@ -821,6 +822,8 @@ const STR = {
     ringTest:'Test the ring', weakSignalNote:'If the person has no signal for a while, they are marked offline — not removed.',
     reconnectingNow:'Reconnecting…', speaker:'Speaker', mute:'Mute', speakerOn:'Speaker on', speakerOff:'Speaker off',
     micOn:'Microphone on', micOff:'Microphone off', noInternet:'No internet connection. Check your network and try again.',
+    lockOn:'Screen capture is blocked 🔒', lockOff:'Screen capture is NOT blocked ⚠️', lockNoApp:'Open the Kyvora app to block screen capture',
+    joinRefused:'The host did not let you in. You may have been removed from this room.',
   },
   tr: {
     tagline:'Uçtan uca şifreli, hesapsız, sadece RAM’de yaşayan sohbet.', slogan:'Sızdıracak bir şey yok. Teslim edecek bir şey yok.',
@@ -888,6 +891,8 @@ const STR = {
     ringTest:'Zil sesini dene', weakSignalNote:'Kişi bir süre sinyal vermezse çevrimdışı görünür — odadan atılmaz.',
     reconnectingNow:'Yeniden bağlanıyor…', speaker:'Hoparlör', mute:'Sessiz', speakerOn:'Hoparlör açık', speakerOff:'Hoparlör kapalı',
     micOn:'Mikrofon açık', micOff:'Mikrofon kapalı', noInternet:'İnternet bağlantısı yok. Ağını kontrol edip tekrar dene.',
+    lockOn:'Ekran görüntüsü/kayıt ENGELLİ 🔒', lockOff:'Ekran görüntüsü/kayıt ENGELLİ DEĞİL ⚠️', lockNoApp:'Ekran görüntüsünü engellemek için Kyvora uygulamasında aç',
+    joinRefused:'Host seni odaya almadı. Bu odadan çıkarılmış olabilirsin.',
   },
   es: {
     tagline:'Chat cifrado de extremo a extremo, sin cuentas, que solo vive en la RAM.', slogan:'Nada que filtrar. Nada que entregar.',
@@ -958,7 +963,8 @@ const STR = {
     roomExists:'Ya hay una sala abierta con este código. Pídele el código al anfitrión.', ringTest:'Probar el tono',
     weakSignalNote:'Si alguien no da señal un rato, aparece sin conexión — no se le expulsa.', reconnectingNow:'Reconectando…',
     speaker:'Altavoz', mute:'Silenciar', speakerOn:'Altavoz activado', speakerOff:'Altavoz desactivado', micOn:'Micrófono activado',
-    micOff:'Micrófono desactivado', noInternet:'Sin conexión a internet. Comprueba tu red e inténtalo de nuevo.',
+    micOff:'Micrófono desactivado', noInternet:'Sin conexión a internet. Comprueba tu red e inténtalo de nuevo.', lockOn:'Captura de pantalla bloqueada 🔒',
+    lockOff:'Captura de pantalla NO bloqueada ⚠️', lockNoApp:'Abre la app Kyvora para bloquear la captura', joinRefused:'El anfitrión no te dejó entrar. Es posible que te hayan sacado de esta sala.',
   },
   fr: {
     tagline:'Chat chiffré de bout en bout, sans compte, qui ne vit qu’en RAM.', slogan:'Rien à fuiter. Rien à livrer.',
@@ -1031,6 +1037,8 @@ const STR = {
     ringTest:'Tester la sonnerie', weakSignalNote:'Si quelqu’un n’a plus de signal un moment, il apparaît hors ligne — sans être exclu.',
     reconnectingNow:'Reconnexion…', speaker:'Haut-parleur', mute:'Muet', speakerOn:'Haut-parleur activé', speakerOff:'Haut-parleur coupé',
     micOn:'Micro activé', micOff:'Micro coupé', noInternet:'Pas de connexion internet. Vérifie ton réseau et réessaie.',
+    lockOn:'Capture d\'écran bloquée 🔒', lockOff:'Capture d\'écran NON bloquée ⚠️', lockNoApp:'Ouvre l\'app Kyvora pour bloquer la capture',
+    joinRefused:'L’hôte ne t’a pas laissé entrer. Tu as peut-être été retiré de cette salle.',
   },
   de: {
     tagline:'Ende-zu-Ende verschlüsselter Chat ohne Konto, der nur im RAM lebt.', slogan:'Nichts zu leaken. Nichts herauszugeben.',
@@ -1102,7 +1110,8 @@ const STR = {
     roomExists:'Ein Raum mit diesem Code ist bereits offen. Frag den Host nach dem Code.', ringTest:'Klingelton testen',
     weakSignalNote:'Wer eine Zeitlang kein Signal hat, gilt als offline — wird aber nicht entfernt.', reconnectingNow:'Verbinde neu…',
     speaker:'Lautsprecher', mute:'Stumm', speakerOn:'Lautsprecher an', speakerOff:'Lautsprecher aus', micOn:'Mikrofon an',
-    micOff:'Mikrofon aus', noInternet:'Keine Internetverbindung. Prüfe dein Netzwerk und versuche es erneut.',
+    micOff:'Mikrofon aus', noInternet:'Keine Internetverbindung. Prüfe dein Netzwerk und versuche es erneut.', lockOn:'Bildschirmaufnahme blockiert 🔒',
+    lockOff:'Bildschirmaufnahme NICHT blockiert ⚠️', lockNoApp:'Öffne die Kyvora-App, um Aufnahmen zu blockieren', joinRefused:'Der Host hat dich nicht hereingelassen. Du wurdest eventuell aus diesem Raum entfernt.',
   },
   ar: {
     tagline:'دردشة مشفّرة من الطرف إلى الطرف، بلا حسابات، تعيش في الذاكرة فقط.', slogan:'لا شيء يُسرَّب. لا شيء يُسلَّم.',
@@ -1167,6 +1176,8 @@ const STR = {
     roomExists:'توجد غرفة مفتوحة بهذا الرمز بالفعل. اطلب الرمز من المضيف.', ringTest:'تجربة نغمة الرنين', weakSignalNote:'من لا يرسل إشارة لفترة يظهر غير متصل — ولا يُطرد.',
     reconnectingNow:'جارٍ إعادة الاتصال…', speaker:'مكبر الصوت', mute:'كتم', speakerOn:'مكبر الصوت مفعّل', speakerOff:'مكبر الصوت مغلق',
     micOn:'الميكروفون مفعّل', micOff:'الميكروفون مغلق', noInternet:'لا يوجد اتصال بالإنترنت. تحقّق من شبكتك وحاول مرة أخرى.',
+    lockOn:'تصوير الشاشة محظور 🔒', lockOff:'تصوير الشاشة غير محظور ⚠️', lockNoApp:'افتح تطبيق Kyvora لحظر تصوير الشاشة',
+    joinRefused:'لم يسمح لك المضيف بالدخول. ربما تمت إزالتك من هذه الغرفة.',
   },
   ru: {
     tagline:'Чат со сквозным шифрованием, без аккаунтов, живёт только в памяти.', slogan:'Нечего утекать. Нечего передавать.',
@@ -1236,6 +1247,8 @@ const STR = {
     ringTest:'Проверить рингтон', weakSignalNote:'Если у кого-то нет сигнала, он отображается офлайн — но не удаляется.',
     reconnectingNow:'Переподключение…', speaker:'Динамик', mute:'Без звука', speakerOn:'Динамик включён', speakerOff:'Динамик выключен',
     micOn:'Микрофон включён', micOff:'Микрофон выключен', noInternet:'Нет подключения к интернету. Проверьте сеть и повторите попытку.',
+    lockOn:'Снимок экрана заблокирован 🔒', lockOff:'Снимок экрана НЕ заблокирован ⚠️', lockNoApp:'Откройте приложение Kyvora, чтобы блокировать снимки',
+    joinRefused:'Хост не пустил вас в комнату. Возможно, вас удалили из неё.',
   },
   zh: {
     tagline:'端到端加密、无需账号、只存在于内存中的聊天。', slogan:'无可泄露。无可交出。', sloganShort:'无可泄露。', splashNote:'无需注册。无需邮箱。无需手机号。', enter:'进入应用',
@@ -1280,7 +1293,7 @@ const STR = {
     roomNameLabel:'房间名称', roomNameNote:'可选。显示为“(名称) Kyvora”。', roomCalling:'正在呼叫房间…', callingOut:'正在呼叫…', incomingCallShort:'来电',
     ringTitle:'铃声', roomExists:'该房间码对应的房间已打开。请向房主索取房间码。', ringTest:'测试铃声', weakSignalNote:'对方一段时间没有信号会显示离线——但不会被移出房间。',
     reconnectingNow:'正在重新连接…', speaker:'扬声器', mute:'静音', speakerOn:'扬声器已开', speakerOff:'扬声器已关', micOn:'麦克风已开', micOff:'麦克风已关',
-    noInternet:'没有网络连接。请检查网络后重试。',
+    noInternet:'没有网络连接。请检查网络后重试。', lockOn:'已阻止屏幕截图 🔒', lockOff:'未阻止屏幕截图 ⚠️', lockNoApp:'请在 Kyvora 应用中打开以阻止截图', joinRefused:'主持人没有让你进入。你可能已被移出此房间。',
   },
   ja: {
     tagline:'エンドツーエンド暗号化、アカウント不要、メモリ上だけで動くチャット。', slogan:'漏れるものはない。渡すものもない。', sloganShort:'漏れるものはない。', splashNote:'登録なし。メールなし。電話番号なし。',
@@ -1330,7 +1343,8 @@ const STR = {
     roomNameLabel:'ルーム名', roomNameNote:'任意。「(名前) Kyvora」と表示されます。', roomCalling:'ルームを呼び出し中…', callingOut:'発信中…', incomingCallShort:'着信',
     ringTitle:'着信音', roomExists:'このコードのルームはすでに開いています。ホストにコードを聞いてください。', ringTest:'着信音をテスト', weakSignalNote:'しばらく信号がない人はオフライン表示になりますが、退出させられません。',
     reconnectingNow:'再接続中…', speaker:'スピーカー', mute:'ミュート', speakerOn:'スピーカーオン', speakerOff:'スピーカーオフ', micOn:'マイクオン',
-    micOff:'マイクオフ', noInternet:'インターネット接続がありません。ネットワークを確認して再試行してください。',
+    micOff:'マイクオフ', noInternet:'インターネット接続がありません。ネットワークを確認して再試行してください。', lockOn:'画面キャプチャをブロック中 🔒', lockOff:'画面キャプチャはブロックされていません ⚠️',
+    lockNoApp:'ブロックするには Kyvora アプリで開いてください', joinRefused:'ホストが入室を許可しませんでした。このルームから退出させられた可能性があります。',
   },
   ko: {
     tagline:'종단간 암호화, 계정 없는, 메모리에만 존재하는 채팅.', slogan:'유출될 것도, 넘길 것도 없습니다.', sloganShort:'유출될 것도 없습니다.', splashNote:'가입 없음. 이메일 없음. 전화번호 없음.',
@@ -1382,6 +1396,7 @@ const STR = {
     callingOut:'거는 중…', incomingCallShort:'수신 전화', ringTitle:'벨소리', roomExists:'이 코드의 방이 이미 열려 있습니다. 호스트에게 코드를 요청하세요.',
     ringTest:'벨소리 테스트', weakSignalNote:'잠시 신호가 없는 사람은 오프라인으로 표시될 뿐, 방에서 내보내지지 않습니다.', reconnectingNow:'다시 연결 중…', speaker:'스피커',
     mute:'음소거', speakerOn:'스피커 켜짐', speakerOff:'스피커 꺼짐', micOn:'마이크 켜짐', micOff:'마이크 꺼짐', noInternet:'인터넷에 연결되어 있지 않습니다. 네트워크를 확인한 뒤 다시 시도하세요.',
+    lockOn:'화면 캡처 차단됨 🔒', lockOff:'화면 캡처가 차단되지 않음 ⚠️', lockNoApp:'차단하려면 Kyvora 앱에서 여세요', joinRefused:'호스트가 입장을 허용하지 않았습니다. 이 방에서 내보내졌을 수 있습니다.',
   },
   pt: {
     tagline:'Conversa cifrada de ponta a ponta, sem contas, que vive só na RAM.', slogan:'Nada a vazar. Nada a entregar.',
@@ -1451,6 +1466,8 @@ const STR = {
     roomExists:'Já existe uma sala aberta com este código. Peça o código ao anfitrião.', ringTest:'Testar o toque', weakSignalNote:'Se alguém ficar sem sinal por um tempo, aparece offline — não é removido.',
     reconnectingNow:'Reconectando…', speaker:'Alto-falante', mute:'Mudo', speakerOn:'Alto-falante ligado', speakerOff:'Alto-falante desligado',
     micOn:'Microfone ligado', micOff:'Microfone desligado', noInternet:'Sem conexão à internet. Verifique sua rede e tente novamente.',
+    lockOn:'Captura de tela bloqueada 🔒', lockOff:'Captura de tela NÃO bloqueada ⚠️', lockNoApp:'Abra o app Kyvora para bloquear a captura',
+    joinRefused:'O anfitrião não te deixou entrar. Podes ter sido removido desta sala.',
   },
   it: {
     tagline:'Chat cifrato end-to-end, senza account, che vive solo nella RAM.', slogan:'Niente da far trapelare. Niente da consegnare.',
@@ -1521,7 +1538,8 @@ const STR = {
     roomExists:'Una stanza con questo codice è già aperta. Chiedi il codice all’host.', ringTest:'Prova la suoneria',
     weakSignalNote:'Chi non dà segnale per un po’ appare offline — non viene espulso.', reconnectingNow:'Riconnessione…',
     speaker:'Altoparlante', mute:'Muto', speakerOn:'Altoparlante attivo', speakerOff:'Altoparlante spento', micOn:'Microfono attivo',
-    micOff:'Microfono spento', noInternet:'Nessuna connessione internet. Controlla la rete e riprova.',
+    micOff:'Microfono spento', noInternet:'Nessuna connessione internet. Controlla la rete e riprova.', lockOn:'Cattura schermo bloccata 🔒',
+    lockOff:'Cattura schermo NON bloccata ⚠️', lockNoApp:'Apri l\'app Kyvora per bloccare la cattura', joinRefused:'L’host non ti ha fatto entrare. Potresti essere stato rimosso da questa stanza.',
   },
   nl: {
     tagline:'End-tot-end versleutelde chat zonder account, die alleen in RAM leeft.', slogan:'Niets om te lekken. Niets om af te geven.',
@@ -1593,6 +1611,8 @@ const STR = {
     roomExists:'Er is al een kamer met deze code open. Vraag de code aan de host.', ringTest:'Beltoon testen', weakSignalNote:'Wie een tijd geen signaal heeft, verschijnt offline — wordt niet verwijderd.',
     reconnectingNow:'Opnieuw verbinden…', speaker:'Luidspreker', mute:'Stil', speakerOn:'Luidspreker aan', speakerOff:'Luidspreker uit',
     micOn:'Microfoon aan', micOff:'Microfoon uit', noInternet:'Geen internetverbinding. Controleer je netwerk en probeer opnieuw.',
+    lockOn:'Schermopname geblokkeerd 🔒', lockOff:'Schermopname NIET geblokkeerd ⚠️', lockNoApp:'Open de Kyvora-app om opnemen te blokkeren',
+    joinRefused:'De host heeft je niet toegelaten. Je bent mogelijk uit deze kamer verwijderd.',
   },
   pl: {
     tagline:'Czat szyfrowany end-to-end, bez kont, żyjący tylko w RAM.', slogan:'Nic do wycieku. Nic do wydania.', sloganShort:'Nic do wycieku.',
@@ -1662,6 +1682,8 @@ const STR = {
     roomExists:'Pokój o tym kodzie jest już otwarty. Poproś hosta o kod.', ringTest:'Testuj dzwonek', weakSignalNote:'Ktoś bez sygnału przez chwilę pojawia się jako offline — nie jest usuwany.',
     reconnectingNow:'Ponowne łączenie…', speaker:'Głośnik', mute:'Wycisz', speakerOn:'Głośnik włączony', speakerOff:'Głośnik wyłączony',
     micOn:'Mikrofon włączony', micOff:'Mikrofon wyłączony', noInternet:'Brak połączenia z internetem. Sprawdź sieć i spróbuj ponownie.',
+    lockOn:'Zrzut ekranu zablokowany 🔒', lockOff:'Zrzut ekranu NIEZABLOKOWANY ⚠️', lockNoApp:'Otwórz aplikację Kyvora, aby zablokować zrzuty',
+    joinRefused:'Host nie wpuścił cię do pokoju. Być może zostałeś z niego usunięty.',
   },
   id: {
     tagline:'Obrolan terenkripsi ujung-ke-ujung, tanpa akun, hanya hidup di RAM.', slogan:'Tidak ada yang bocor. Tidak ada yang diserahkan.',
@@ -1732,6 +1754,8 @@ const STR = {
     roomExists:'Ruang dengan kode ini sudah terbuka. Minta kodenya ke host.', ringTest:'Coba nada dering', weakSignalNote:'Yang lama tanpa sinyal tampil offline — tidak dikeluarkan dari ruang.',
     reconnectingNow:'Menyambung ulang…', speaker:'Pengeras suara', mute:'Bisukan', speakerOn:'Pengeras suara aktif',
     speakerOff:'Pengeras suara mati', micOn:'Mikrofon aktif', micOff:'Mikrofon mati', noInternet:'Tidak ada koneksi internet. Periksa jaringan dan coba lagi.',
+    lockOn:'Tangkapan layar diblokir 🔒', lockOff:'Tangkapan layar TIDAK diblokir ⚠️', lockNoApp:'Buka aplikasi Kyvora untuk memblokir tangkapan',
+    joinRefused:'Host tidak mengizinkanmu masuk. Kamu mungkin telah dikeluarkan dari ruangan ini.',
   },
   hi: {
     tagline:'एंड-टू-एंड एन्क्रिप्टेड, बिना अकाउंट, सिर्फ़ RAM में जीने वाली चैट।', slogan:'लीक करने को कुछ नहीं। सौंपने को कुछ नहीं।',
@@ -1798,6 +1822,8 @@ const STR = {
     roomExists:'इस कोड वाला कमरा पहले से खुला है। होस्ट से कोड माँगें।', ringTest:'रिंगटोन जाँचें', weakSignalNote:'कोई देर तक सिग्नल न दे तो वह ऑफ़लाइन दिखता है — कमरे से बाहर नहीं किया जाता।',
     reconnectingNow:'फिर से जोड़ रहे हैं…', speaker:'स्पीकर', mute:'म्यूट', speakerOn:'स्पीकर चालू', speakerOff:'स्पीकर बंद',
     micOn:'माइक्रोफ़ोन चालू', micOff:'माइक्रोफ़ोन बंद', noInternet:'इंटरनेट कनेक्शन नहीं है। अपना नेटवर्क जाँचें और फिर कोशिश करें।',
+    lockOn:'स्क्रीन कैप्चर बंद है 🔒', lockOff:'स्क्रीन कैप्चर बंद नहीं है ⚠️', lockNoApp:'स्क्रीन कैप्चर रोकने के लिए Kyvora ऐप खोलें',
+    joinRefused:'होस्ट ने आपको अंदर नहीं आने दिया। हो सकता है आपको इस रूम से निकाल दिया गया हो।',
   },
 };
 let LANG = 'en';
@@ -1882,7 +1908,16 @@ const store = {
 };
 function toast(m,ms){ ms=ms||2200; const t=$('toast'); t.textContent=m; t.classList.add('on');
   clearTimeout(toast._t); toast._t=setTimeout(function(){t.classList.remove('on');},ms); }
-function screen(id){ document.querySelectorAll('.screen').forEach(function(s){ s.classList.toggle('active', s.id===id); }); }
+function screen(id){
+  document.querySelectorAll('.screen').forEach(function(s){ s.classList.toggle('active', s.id===id); });
+  /* EKRAN DEGISTI: kilit yalnizca oda ekraninda. Baska ekrana gecince ANINDA kaldir. */
+  try{
+    if(id!=='screenRoom' && typeof nativeSetSecure==='function'){
+      window.__secureOn = false;
+      if(window.KyvoraNative && window.KyvoraNative.setSecure) window.KyvoraNative.setSecure(false);
+    }
+  }catch(e){}
+}
 function b64(buf){ const b=new Uint8Array(buf); let s=''; for(let i=0;i<b.length;i++) s+=String.fromCharCode(b[i]); return btoa(s); }
 function unb64(s){ const a=atob(s); const b=new Uint8Array(a.length); for(let i=0;i<a.length;i++) b[i]=a.charCodeAt(i); return b; }
 function b64url(buf){ return b64(buf).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
@@ -2119,10 +2154,29 @@ function removeBubblesOf(id){
   for(var i=0;i<list.length;i++){ if(list[i].getAttribute('data-id')===id) list[i].remove(); }
 }
 function aExport(){
-  return aSorted().map(function(m){
+  var list=aSorted().map(function(m){
     return {id:m.id, name:m.name, joinSeq:m.joinSeq, connected:aOnline(m),
             isHost: m.id===A.room.hostId};
   });
+  /* atilanlar listesi de tasinir: yeniden baglanan cihaz ban'i unutmaz */
+  try{
+    list.__ban=Object.keys(A.ban||{});
+    list.__bans=Object.keys(A.bannedIds||{});
+  }catch(e){}
+  return list;
+}
+/* gelen roster'daki ban listesini birlestir */
+function aMergeBan(list){
+  try{
+    if(!list || !list.__ban) return;
+    A.ban=A.ban||{};
+    for(var i=0;i<list.__ban.length;i++) A.ban[list.__ban[i]]=1;
+  }catch(e){}
+  try{
+    if(!list || !list.__bans) return;
+    A.bannedIds=A.bannedIds||{};
+    for(var j=0;j<list.__bans.length;j++) A.bannedIds[list.__bans[j]]=1;
+  }catch(e){}
 }
 function aSeen(id){
   if(!id) return false;
@@ -2313,10 +2367,17 @@ function aWire(){
     if(A.gone[m.from]){ return; }
     /* atilmis isim: yeni kimlikle de odaya alinmaz (kalici isim etiketi) */
     if(m.tag && A.ban && A.ban[m.tag]){
-      /* ayni isimle yeni hesap: SESSIZCE reddet (roster'e hic ekleme).
-         mkick GONDERME: yoksa odaya henuz girmemis kisiye "atildin" ekrani cikar. */
+      /* atilmis isim: odaya ALINMAZ ve kisiye ACIKCA "giremezsin" denir.
+         (Eski hata: sessiz ret yuzunden kisi kendi ekraninda odaya girmis gibi
+          gorunuyordu — host onu hic almamis olsa bile.) */
       (A.bannedIds=A.bannedIds||{})[m.from]=1;
       delete r.members[m.from];
+      try{
+        aNetSend({t:'mknockres', from:S.memberId, to:m.from, ok:false, banned:1, tag:m.tag});
+        setTimeout(function(){
+          try{ aNetSend({t:'mknockres', from:S.memberId, to:m.from, ok:false, banned:1, tag:m.tag}); }catch(e){}
+        }, 600);
+      }catch(e){}
       return;
     }
     var maxSeq=aSorted().reduce(function(a,x){ return Math.max(a,x.joinSeq||0); },0);
@@ -2461,6 +2522,14 @@ function aWire(){
       }
       return;
     }
+    /* atilmis isim: knock'a ACIK RED (sessiz gecistirme yok) */
+    if(m.tag && A.ban && A.ban[m.tag]){
+      try{
+        (A.bannedIds=A.bannedIds||{})[m.from]=1;
+        aNetSend({t:'mknockres', from:S.memberId, to:m.from, ok:false, banned:1, tag:m.tag});
+      }catch(e){}
+      return;
+    }
     /* onay KAPALI: otomatik izin ver (katilan bekletilmez) */
     if(!ROOM_SET.approve){
       aNetSend({t:'mknockres', from:S.memberId, to:m.from, ok:true});
@@ -2471,6 +2540,8 @@ function aWire(){
   });
   S.net.on('mknockres', function(m){
     if(!m.to||m.to!==S.memberId) return;
+    /* atilma reddi: host kim olursa olsun ANINDA islenir (bekleme yok) */
+    if(m.banned){ onServer({t:'knockres', ok:false, banned:1, tag:m.tag}); return; }
     if(m.from && A.room && A.room.hostId && m.from!==A.room.hostId) return;  // yalnizca host onaylar
     if(aSeen(m.mid)) return;
     onServer({t:'knockres', ok:!!m.ok});
@@ -2702,6 +2773,31 @@ async function autoOpen(mode){
   startKnock();
   try{ await waitForKnock(); }
   catch(e){ stopKnock(); stopAuto(); throw e; }
+  /* DOGRULAMA: host gercekten bizi odasina aldi mi?
+     Atilmis/engellenmis kisi "host cevap vermedi" sanip kendi kendine
+     odaya girmesin. Host roster'imizde Var mi diye bakiyoruz. */
+  var hostedOK=await new Promise(function(res){
+    var done=false;
+    var to=setTimeout(function(){ if(!done){ done=true; res(false); } },6000);
+    var check=function(){
+      if(done) return;
+      if(S._knockDeniedByHost){ done=true; clearTimeout(to); res(false); return; }
+      var r=A.room;
+      if(!r) { done=true; clearTimeout(to); res(false); return; }
+      var hid=r.hostId;
+      if(hid && hid!==S.memberId && r.members && r.members[hid] &&
+         r.members[hid].connected!==false && !A.bannedIds[hid] && !A.gone[hid]){
+        done=true; clearTimeout(to); res(true);
+      }
+    };
+    check();
+    var iv=setInterval(function(){ if(done){ clearInterval(iv); return; } check(); },300);
+    setTimeout(function(){ clearInterval(iv); if(!done){ done=true; clearTimeout(to); res(false); } },6200);
+  });
+  if(!hostedOK){
+    stopAuto();
+    throw new Error(T.joinRefused || T.roomNotFound);
+  }
   stopKnock();
   var mine=maxSeqSeen+1;
   A.mySealed=sealed;
@@ -3053,6 +3149,13 @@ async function onServer(m){
   else if(m.t==='knock'){ showKnock(m.from, m.name); }
   else if(m.t==='knockres'){
     if(S._knock){ var f=S._knock; S._knock=null; f(m); }
+    if(m.ok===false){
+      /* host (veya yoklama cevabi) reddetti */
+      if(!m.from || !A.room.hostId || m.from===A.room.hostId){
+        S._knockDeniedByHost=true;      // host ACIKCA reddetti -> pes et
+        S._knockDeniedTag=m.tag||null;
+      }
+    }
     if(m.ok) S._knockGranted=true;
     if(S.net) S.net._emit({t:'_knock', ok:m.ok});
   }
@@ -3067,6 +3170,7 @@ async function resolveName(mem){
   return safeName(nm);
 }
 async function applyMembers(list,hostId){
+  aMergeBan(list);
   S.members=list||[];
   if(hostId!==undefined) S.hostId=hostId;
   var missing=false;
@@ -3160,7 +3264,9 @@ function enterRoom(){
   renderRoomTitle();
   screen('screenRoom'); setConn(true); updateRoomSub();
   applySecure();
-  setTimeout(function(){ if(roomVisible()) nativeSetSecure(!!ROOM_SET.secure); },60);
+  setTimeout(function(){ if(roomVisible()) nativeSetSecure(!!ROOM_SET.secure); paintSecureState(); },60);
+  setTimeout(paintSecureState, 900);
+  setTimeout(paintSecureState, 2000);
   sys(T.sysOpen);
   if(S.hostId===S.memberId||!S.hostId) sys(T.sysHostYou);
   showEmptyHint();
@@ -3548,13 +3654,33 @@ function roomVisible(){
   try{ return document.getElementById('screenRoom').classList.contains('active'); }catch(e){ return false; }
 }
 function visNow(){
-  try{ return document.visibilityState!=='hidden' && window.__kyvoraVisible!==false; }catch(e){ return true; }
+  try{
+    /* Android webview: gercek on planda mi? document.hidden esas alinir.
+       (Eski hata: __kyvoraVisible bayragi yanlis kaldiysa kilit hic uygulanmiyordu.) */
+    if(document.visibilityState==='hidden' || document.hidden) return false;
+    if(window.__kyvoraVisible===false) return false;
+    return true;
+  }catch(e){ return true; }
 }
 function nativeSetSecure(on){
   on = !!on && roomVisible();          // oda ekrani yoksa asla kilitleme
-  if(!visNow()) return;                // gizliyken pencere ayarina dokunma
-  try{ if(window.KyvoraNative && window.KyvoraNative.setSecure) window.KyvoraNative.setSecure(on); }catch(e){}
-  window.__secureOn = on;
+  window.__secureOn = on;              // JS tarafi beklenti
+  try{
+    if(window.KyvoraNative && window.KyvoraNative.setSecure) window.KyvoraNative.setSecure(on);
+  }catch(e){}
+  /* DOGRULAMA: kilit gercekten oturdu mu? Oturmadiysa 3 kez daha dene.
+     (Eski hata: cagri sessizce kayboluyordu, kullanici kayit alabiliyordu.) */
+  if(!on || !window.KyvoraNative || !window.KyvoraNative.secureActive) return;
+  var tries=0;
+  (function verify(){
+    var real=false;
+    try{ real = !!window.KyvoraNative.secureActive(); }catch(e){ real=false; }
+    window.__secureReal = real;
+    if(real) return;
+    if(tries++ >= 6) return;
+    try{ window.KyvoraNative.setSecure(on); }catch(e){}
+    setTimeout(verify, 250);
+  })();
 }
 /* gorunur hale geldiginde kilidi yeniden uygula */
 function reapplySecure(){ nativeSetSecure(!!ROOM_SET.secure); }
@@ -3566,6 +3692,47 @@ function applySecure(){
   }
   nativeSetSecure(!!ROOM_SET.secure);
 }
+/* kilit durumunu kullaniciya GORUNUR yap:
+   - istenen durum ANINDA yazilir (gecikmesiz)
+   - native gercek durum sonradan dogrulanir; uygulanmadiysa 3 kez tekrar denenir
+   - hala uygulanmadiysa durustce "ENGELLI DEGIL" yazar (sessiz yalan yok) */
+function paintSecureState(){
+  var el=$('secState'); if(!el) return;
+  var want=!!(ROOM_SET.secure && roomVisible());
+  drawSecureState(want);
+  if(want){ setTimeout(verifySecureState,350); setTimeout(verifySecureState,1400); }
+}
+function drawSecureState(locked){
+  var el=$('secState'); if(!el) return;
+  var noNative = !(window.KyvoraNative && window.KyvoraNative.setSecure);
+  if(locked && !noNative){
+    el.textContent = T.lockOn || 'Screen capture blocked';
+    el.style.color='var(--ok,#34D399)';
+  } else if(noNative){
+    el.textContent = T.lockNoApp || 'Open the Kyvora app to block screen capture';
+    el.style.color='var(--warn,#FBBF24)';
+  } else {
+    el.textContent = T.lockOff || 'Screen capture is NOT blocked';
+    el.style.color='var(--bad,#F87171)';
+  }
+  el.style.fontWeight='600';
+}
+function verifySecureState(){
+  var el=$('secState'); if(!el) return;
+  var want=!!(ROOM_SET.secure && roomVisible());
+  if(!want){ drawSecureState(false); return; }
+  var real=null;
+  try{ if(window.KyvoraNative && window.KyvoraNative.secureActive) real=!!window.KyvoraNative.secureActive(); }catch(e){}
+  window.__secureReal = real;
+  if(real===true){ drawSecureState(true); return; }
+  if(real===null){ drawSecureState(true); return; }  // kopru yok: istenen durum gosterilir
+  /* uygulanmadi -> tekrar dene */
+  try{ window.KyvoraNative.setSecure(true); }catch(e){}
+  var n=(window.__secRetry||0)+1; window.__secRetry=n;
+  if(n<=4){ setTimeout(verifySecureState, 400); }
+  else { window.__secRetry=0; drawSecureState(false); }   // durust uyari
+}
+
 function turnOnSecure(on){
   if(typeof iAmHost==='function' && !iAmHost() && S.memberId){ toast(T.notHost,2400); return; }
   ROOM_SET.secure=!!on;
@@ -3575,6 +3742,7 @@ function turnOnSecure(on){
   applySecure();
   $('tglSecure').classList.toggle('on', ROOM_SET.secure);
   $('optSecure').classList.toggle('on', ROOM_SET.secure);
+  paintSecureState();
   if(ROOM_SET.secure && window.KyvoraNative && window.KyvoraNative.setSecure){
     toast(T.privacyLock,2200);
   }
@@ -3664,6 +3832,7 @@ function startKnock(){
 }
 var KNOCK_PENDING=[];
 function stopKnock(){
+  S._knockDeniedByHost=false;
   if(KNOCK_TIMER){ clearInterval(KNOCK_TIMER); KNOCK_TIMER=null; }
   KNOCK_PENDING.splice(0).forEach(function(t){ clearTimeout(t); });
   KNOCK_WAITERS.splice(0,KNOCK_WAITERS.length).forEach(function(w){ try{ w(null); }catch(e){} });
@@ -3676,8 +3845,15 @@ function waitForKnock(){
     var check=function(){
       if(S._knockGranted){ done=true; clearTimeout(to); res(true); }
     };
-    var iv=setInterval(function(){ if(done){ clearInterval(iv); return; } check(); },400);
-    var onDeny=function(m){ if(done) return; if(m && m.ok===false && m.to===S.memberId){ done=true; clearTimeout(to); clearInterval(iv); rej(new Error(T.knockDenied)); } };
+    var iv=setInterval(function(){
+      if(done){ clearInterval(iv); return; }
+      if(S._knockDeniedByHost){ done=true; clearTimeout(to); clearInterval(iv); rej(new Error(T.joinRefused)); return; }
+      check();
+    },400);
+    var onDeny=function(m){
+      if(done) return;
+      if(m && m.ok===false && m.to===S.memberId){ done=true; clearTimeout(to); clearInterval(iv); rej(new Error(T.knockDenied)); }
+    };
     S.net.on('_knock',onDeny);
   });
 }
