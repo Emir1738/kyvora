@@ -23,7 +23,7 @@
   #app{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden}
   .screen{position:absolute;inset:0;display:none;flex-direction:column;
     padding:calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 20px)}
-  .screen.active{display:flex;animation:in .22s ease}
+  .screen.active{display:flex}   /* animasyon yok: her gecis tum ekrani yeniden ciziyordu (titreme) */
   @keyframes in{from{opacity:0}to{opacity:1}}
 
   /* ---------- common ---------- */
@@ -125,7 +125,7 @@
   .sheet.on{display:flex}
   .sheet .inner{width:100%;max-height:90%;overflow-y:auto;background:var(--surface);
     border-radius:20px 20px 0 0;padding:22px 20px calc(env(safe-area-inset-bottom) + 22px);
-    animation:up .22s cubic-bezier(.2,.8,.3,1)}
+    /* animasyon yok: mesaj gelince balon yeniden cizilip titriyordu */}
   @keyframes up{from{transform:translateY(100%)}to{transform:none}}
   .sheet h3{margin:0 0 16px;font-size:18px;font-weight:600}
   .mrow{display:flex;align-items:center;gap:11px;padding:11px 0;border-bottom:1px solid var(--line);min-width:0}
@@ -3588,12 +3588,15 @@ function enterRoom(){
   renderRoomTitle();
   screen('screenRoom'); setConn(true); updateRoomSub();
   applySecure();
-  setTimeout(function(){ if(roomVisible()) nativeSetSecure(!!ROOM_SET.secure); paintSecureState(); },60);
-  setTimeout(paintSecureState, 900);
-  setTimeout(function(){ paintNetBar(mqttUp()); if(!mqttUp()) autoFixStart(); }, 700);
-  setTimeout(function(){ paintNetBar(mqttUp()); }, 2600);
-  setTimeout(function(){ paintNetBar(mqttUp()); }, 6000);
-  setTimeout(paintSecureState, 2000);
+  /* TEK yeniden deneme (eskiden 4 ayri zamanlayici vardi -> ekran titriyordu) */
+  setTimeout(function(){
+    if(roomVisible()){
+      nativeSetSecure(!!ROOM_SET.secure);
+      paintSecureState();
+      paintNetBar(mqttUp());
+      if(!mqttUp()) autoFixStart();
+    }
+  }, 400);
   sys(T.sysOpen);
   if(S.hostId===S.memberId||!S.hostId) sys(T.sysHostYou);
   showEmptyHint();
@@ -3998,16 +4001,15 @@ function nativeSetSecure(on){
   /* DOGRULAMA: kilit gercekten oturdu mu? Oturmadiysa 3 kez daha dene.
      (Eski hata: cagri sessizce kayboluyordu, kullanici kayit alabiliyordu.) */
   if(!on || !window.KyvoraNative || !window.KyvoraNative.secureActive) return;
-  var tries=0;
-  (function verify(){
+  /* TEK dogrulama, TEK tekrar: gereksiz native cagri ekrani titretiyordu */
+  setTimeout(function(){
     var real=false;
     try{ real = !!window.KyvoraNative.secureActive(); }catch(e){ real=false; }
     window.__secureReal = real;
-    if(real) return;
-    if(tries++ >= 6) return;
-    try{ window.KyvoraNative.setSecure(on); }catch(e){}
-    setTimeout(verify, 250);
-  })();
+    if(!real && roomVisible() && ROOM_SET.secure){
+      try{ window.KyvoraNative.setSecure(true); }catch(e){}
+    }
+  }, 400);
 }
 /* gorunur hale geldiginde kilidi yeniden uygula */
 function reapplySecure(){ nativeSetSecure(!!ROOM_SET.secure); }

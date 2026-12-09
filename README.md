@@ -686,3 +686,35 @@ sunulmuştu — bu yanlıştı. Artık:
 | **Oda (sohbet)** | 390×844 | 1 | 252 | 7 |
 
 Uçtan uca 16/16 · ekran kilidi 3/3 · 16 dil ✓ · JS hatası yok.
+
+## Titreme / kararma düzeltmesi ("yazılar gidip geliyor, siyah oluyor")
+
+### Kök neden (4 ayrı hata)
+1. **`refreshWebView()`** — kilit uygulanınca WebView'i 60 ms **görünmez**
+   yapıp geri açıyordum. Ekranın bir kare kaybolması = gözle görülen titreme.
+   Tamamen kaldırıldı.
+2. **Siyah ekran bekçisi** — 2,5 sn sonra `LAYER_TYPE_SOFTWARE`'a geçip 1,2 sn
+   sonra geri dönüyordu. Her geçiş tüm WebView'in yeniden çizilmesi demek.
+   Kaldırıldı (donanım hızlandırma sabit).
+3. **Ekran geçiş animasyonu** (`animation:in .22s`) — her ekran açılışında
+   **tüm sayfa** yeniden çiziliyor, opaklık 0→1 oynuyordu. Ölçümde 60 karede
+   2 bozuk kare yakalandı. Kaldırıldı. Mesaj balonu animasyonu da kaldırıldı.
+4. **Gereksiz `setSecure` çağrıları** — odaya girerken 4 ayrı zamanlayıcı
+   (60/400/900/2000 ms) ve 6 tekrarlı doğrulama döngüsü pencereye sürekli
+   dokunuyordu. Artık: **2 çağrı**, biri girişte biri doğrulama için.
+   `applySecureNow()` ayrıca bayrak **zaten istenen durumdaysa pencereye hiç
+   dokunmuyor**.
+
+### Ölçüm — 60 ms'de bir örnekleme
+| Ekran | Bozuk kare | Metin sıçraması |
+|---|---|---|
+| Ana ekran (1,5 sn) | **0** | 0 |
+| Odaya Gir (1,5 sn) | **0** | 0 |
+| Oda kodu (1,5 sn) | **0** | 0 |
+| **Oda ekranı (8 sn)** | **0** | 0 |
+| Mesaj sonrası (3 sn) | **0** | 0 |
+| Ayarlar açık (1,5 sn) | **0** | 0 |
+| Kilit kapatıldı (3 sn) | **0** | 0 |
+| Kilit açıldı (3 sn) | **0** | 0 |
+
+Toplam native çağrı: **10** (önce: her girişte 4+ tekrar).

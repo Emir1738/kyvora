@@ -55,8 +55,6 @@ public class MainActivity extends Activity {
     /** pencerede gercekten uygulanan durum (dogrulama icin) */
     private volatile boolean secureApplied = false;
     private android.os.Handler mainHandler;
-    /** WebView gercekten cizildi mi? (siyah ekran teshisi) */
-    private volatile boolean firstDrawDone = false;
     /** siyah ekran yerine gosterilen mesaj katmani */
     private android.view.View fatalView;
     /** Ayni Wi-Fi aginda host koprusu (sunucu gerekmez). */
@@ -156,29 +154,7 @@ public class MainActivity extends Activity {
         try { getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); } catch (Exception ignored) {}
 
         web.addJavascriptInterface(new Bridge(), "KyvoraNative");
-        /* SIYAH EKRAN KORUMASI: 2.5 sn icinde hic cizim olmadiysa
-           (bazi OEM cihazlarda donanim katman hatasi) kendini onar. */
         web.setBackgroundColor(Color.parseColor("#0B0A14"));
-        if (mainHandler != null) mainHandler.postDelayed(new Runnable() {
-            @Override public void run() {
-                try {
-                    if (!firstDrawDone && web != null) {
-                        web.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
-                        web.invalidate();
-                        mainHandler.postDelayed(new Runnable() {
-                            @Override public void run() {
-                                try {
-                                    if (!firstDrawDone && web != null) {
-                                        web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
-                                        web.invalidate();
-                                    }
-                                } catch (Exception ignored) {}
-                            }
-                        }, 1200);
-                    }
-                } catch (Exception ignored) {}
-            }
-        }, 2500);
         try {
             final String wv = android.os.Build.VERSION.SDK_INT >= 26 && android.webkit.WebView.getCurrentWebViewPackage() != null
                     ? android.webkit.WebView.getCurrentWebViewPackage().versionName : "?";
@@ -250,12 +226,6 @@ public class MainActivity extends Activity {
             }
         });
 
-        /* ilk cizim tamamlandi mi? (siyah ekran teshisi icin) */
-        try {
-            web.getViewTreeObserver().addOnDrawListener(new android.view.ViewTreeObserver.OnDrawListener() {
-                @Override public void onDraw() { firstDrawDone = true; }
-            });
-        } catch (Exception ignored) {}
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onPermissionRequest(final android.webkit.PermissionRequest request) {
@@ -339,6 +309,17 @@ public class MainActivity extends Activity {
      */
     private void applySecureNow(final boolean on) {
         if (secureWanted != on) return;          // daha yeni bir istek var
+        /* ZATEN ISTENEN DURUMDA: pencereye HIC DOKUNMA (titreme/siyah kare olmaz) */
+        try {
+            boolean has = (getWindow() != null)
+                    && (getWindow().getAttributes().flags
+                        & WindowManager.LayoutParams.FLAG_SECURE) != 0;
+            if (has == on) {
+                secureApplied = on;
+                if (web != null) web.setSecureWanted(on);
+                return;
+            }
+        } catch (Exception ignored) {}
         try {
             Window w = getWindow();
             if (w == null) { // pencere henuz yok: sonra tekrar dene
@@ -367,36 +348,7 @@ public class MainActivity extends Activity {
                 web.setSecureWanted(on);   // WebView tarafinda da ayni karar
                 web.invalidate();
             }
-            refreshWebView();
             secureApplied = on;
-        } catch (Exception ignored) {}
-    }
-
-    /**
-     * Pencere bayragi degistikten sonra WebView'i guvenle tazeler.
-     * (Bazi cihazlarda FLAG_SECURE eklenince WebView siyah kaliyor; gorunurlugu
-     *  bir kare kapatip acmak cizimi geri getirir.)
-     */
-    private void refreshWebView() {
-        if (web == null) return;
-        try {
-            web.post(new Runnable() {
-                @Override public void run() {
-                    try {
-                        if (web == null) return;
-                        web.setVisibility(View.INVISIBLE);
-                        web.postDelayed(new Runnable() {
-                            @Override public void run() {
-                                try {
-                                    if (web == null) return;
-                                    web.setVisibility(View.VISIBLE);
-                                    web.invalidate();
-                                } catch (Exception ignored) {}
-                            }
-                        }, 60);
-                    } catch (Exception ignored) {}
-                }
-            });
         } catch (Exception ignored) {}
     }
 
@@ -700,8 +652,16 @@ public class MainActivity extends Activity {
                     @Override public void run() { if (secureWanted == on) applySecureNow(on); }
                 }, 120);
                 mainHandler.postDelayed(new Runnable() {
-                    @Override public void run() { if (secureWanted == on) applySecureNow(on); }
-                }, 500);
+                    @Override public void run() {
+                        if (secureWanted != on) return;
+                        try {
+                            boolean has = (getWindow() != null)
+                                    && (getWindow().getAttributes().flags
+                                        & WindowManager.LayoutParams.FLAG_SECURE) != 0;
+                            if (has != on) applySecureNow(on);   // yalnizca gercekten eksikse
+                        } catch (Exception ignored) {}
+                    }
+                }, 700);
             }
         }
 
