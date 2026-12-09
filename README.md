@@ -612,10 +612,21 @@ kadar bekliyordu. Bu sunucular Türkiye'den sık sık yavaş/erişilemez olduğu
 | Katılma (yanlış kod) | belirsiz | 12,4 s + net hata |
 | Katılma (internet yok) | belirsiz | 10,1 s + net hata |
 
-## LAN MODU — sunucu olmadan, host ile çalışan sistem
+## Bağlantı: internet üzerinden çalışır (aynı Wi-Fi ŞART DEĞİL)
 
-Kullanıcı haklıydı: bu sistem **host ile çalışır**, arada sunucu olmamalı.
-Artık öyle:
+**Önemli düzeltme:** Önceki sürümde LAN (aynı Wi-Fi) yolu ana yol gibi
+sunulmuştu — bu yanlıştı. Artık:
+
+- **Ana yol: internet.** İki kişi farklı şehirlerde, farklı ağlarda olsa da
+  oda koduyla bağlanır. Oda açma ağı beklemez (anında), katılma internet
+  üzerinden ~1 saniyede olur.
+- **Bağlantı yolları 8'e çıkarıldı** (hem `wss` hem `ws`, 4 farklı sağlayıcı):
+  ilk cevap veren yeterli. Zaman aşımı 10 sn → **6 sn**.
+- **LAN artık yalnızca isteğe bağlı hızlandırıcı.** Aynı Wi-Fi'daysanız oda
+  ekranında doğrudan adres görünür ve katılırken "Wi-Fi" bağlantısına
+  dokunarak yazabilirsiniz. **Zorunlu değil, varsayılan kapalı.**
+
+### LAN (isteğe bağlı, aynı ağdaysanız)
 
 ### Nasıl çalışır
 1. **Oda Aç** → telefon aynı Wi-Fi ağında küçük bir köprü açar

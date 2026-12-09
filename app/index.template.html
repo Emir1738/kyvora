@@ -499,11 +499,14 @@
         <label data-i18n="username"></label>
         <input type="text" id="jName" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false">
       </div>
-      <div class="field" id="lanJoinField">
+      <div class="field" id="lanJoinField" style="display:none">
         <label data-i18n="lanJoinLabel"></label>
         <input type="text" id="jLan" class="mono" placeholder="192.168.1.34:8791" autocomplete="off" autocapitalize="none" spellcheck="false">
       </div>
       <p class="tiny" data-i18n="joinNote" style="margin-bottom:20px"></p>
+      <p class="tiny" id="lanToggleWrap" style="margin:-12px 0 16px">
+        <a href="#" id="lanToggle" style="color:var(--accent2);text-decoration:underline" data-i18n="lanOptional"></a>
+      </p>
       <button class="btn" id="btnDoJoin" data-i18n="joinBtn"></button>
       <div class="err" id="jErr"></div>
       <div class="spacer"></div>
@@ -850,8 +853,8 @@ const STR = {
     lockOn:'Screen capture is blocked 🔒', lockOff:'Screen capture is NOT blocked ⚠️', lockNoApp:'Open the Kyvora app to block screen capture',
     joinRefused:'The host did not let you in. You may have been removed from this room.', notConnected:'Not connected — messages are not sending',
     retryNow:'Retry', stillNoNet:'Still no connection. Try again in a moment.', netStatus:'Connection status', netStatusNote:'Which server answered, how fast, and what failed. Tap the red bar to see this.',
-    lanTitle:'Same Wi-Fi (no server)', lanNote:'Others on the same Wi-Fi can join using this address. No internet needed.',
-    lanJoinLabel:'Wi-Fi address (optional)',
+    lanTitle:'Same Wi-Fi (faster, optional)', lanNote:'Works over the internet. If you are on the same Wi-Fi you can connect directly (faster).',
+    lanJoinLabel:'Direct Wi-Fi address (optional)', lanOptional:'Wi-Fi',
   },
   tr: {
     tagline:'Uçtan uca şifreli, hesapsız, sadece RAM’de yaşayan sohbet.', slogan:'Sızdıracak bir şey yok. Teslim edecek bir şey yok.',
@@ -922,7 +925,8 @@ const STR = {
     lockOn:'Ekran görüntüsü/kayıt ENGELLİ 🔒', lockOff:'Ekran görüntüsü/kayıt ENGELLİ DEĞİL ⚠️', lockNoApp:'Ekran görüntüsünü engellemek için Kyvora uygulamasında aç',
     joinRefused:'Host seni odaya almadı. Bu odadan çıkarılmış olabilirsin.', notConnected:'Bağlantı yok — mesajlar gitmiyor',
     retryNow:'Tekrar dene', stillNoNet:'Hâlâ bağlantı yok. Birazdan tekrar dene.', netStatus:'Bağlantı durumu', netStatusNote:'Hangi sunucu cevap verdi, kaç ms sürdü ve ne başarısız oldu. Kırmızı şeride dokunarak görebilirsin.',
-    lanTitle:'Aynı Wi-Fi (sunucu yok)', lanNote:'Aynı Wi-Fi’daki kişiler bu adresle katılır. İnternet gerekmez.', lanJoinLabel:'Wi-Fi adresi (isteğe bağlı)',
+    lanTitle:'Aynı Wi-Fi (daha hızlı, isteğe bağlı)', lanNote:'İnternet üzerinden çalışır. Aynı Wi-Fi’daysanız doğrudan bağlanabilirsiniz (daha hızlı).',
+    lanJoinLabel:'Doğrudan Wi-Fi adresi (isteğe bağlı)', lanOptional:'Wi-Fi',
   },
   es: {
     tagline:'Chat cifrado de extremo a extremo, sin cuentas, que solo vive en la RAM.', slogan:'Nada que filtrar. Nada que entregar.',
@@ -997,8 +1001,8 @@ const STR = {
     lockOff:'Captura de pantalla NO bloqueada ⚠️', lockNoApp:'Abre la app Kyvora para bloquear la captura', joinRefused:'El anfitrión no te dejó entrar. Es posible que te hayan sacado de esta sala.',
     notConnected:'Sin conexión — los mensajes no se envían', retryNow:'Reintentar', stillNoNet:'Sigue sin conexión. Inténtalo en un momento.',
     netStatus:'Estado de la conexión', netStatusNote:'Qué servidor respondió, cuánto tardó y qué falló. Toca la barra roja para verlo.',
-    lanTitle:'Misma Wi-Fi (sin servidor)', lanNote:'Quienes estén en la misma Wi-Fi pueden entrar con esta dirección. No hace falta internet.',
-    lanJoinLabel:'Dirección Wi-Fi (opcional)',
+    lanTitle:'Misma Wi-Fi (más rápido, opcional)', lanNote:'Funciona por internet. Si están en la misma Wi-Fi pueden conectar directo (más rápido).',
+    lanJoinLabel:'Dirección Wi-Fi directa (opcional)', lanOptional:'Wi-Fi',
   },
   fr: {
     tagline:'Chat chiffré de bout en bout, sans compte, qui ne vit qu’en RAM.', slogan:'Rien à fuiter. Rien à livrer.',
@@ -1075,8 +1079,8 @@ const STR = {
     joinRefused:'L’hôte ne t’a pas laissé entrer. Tu as peut-être été retiré de cette salle.', notConnected:'Pas de connexion — les messages ne partent pas',
     retryNow:'Réessayer', stillNoNet:'Toujours pas de connexion. Réessaie dans un instant.', netStatus:'État de la connexion',
     netStatusNote:'Quel serveur a répondu, en combien de temps et ce qui a échoué. Touche la barre rouge pour voir.',
-    lanTitle:'Même Wi-Fi (sans serveur)', lanNote:'Les personnes sur le même Wi-Fi peuvent rejoindre avec cette adresse. Pas besoin d’internet.',
-    lanJoinLabel:'Adresse Wi-Fi (facultatif)',
+    lanTitle:'Même Wi-Fi (plus rapide, facultatif)', lanNote:'Fonctionne par internet. Si vous êtes sur le même Wi-Fi, connexion directe (plus rapide).',
+    lanJoinLabel:'Adresse Wi-Fi directe (facultatif)', lanOptional:'Wi-Fi',
   },
   de: {
     tagline:'Ende-zu-Ende verschlüsselter Chat ohne Konto, der nur im RAM lebt.', slogan:'Nichts zu leaken. Nichts herauszugeben.',
@@ -1152,8 +1156,8 @@ const STR = {
     lockOff:'Bildschirmaufnahme NICHT blockiert ⚠️', lockNoApp:'Öffne die Kyvora-App, um Aufnahmen zu blockieren', joinRefused:'Der Host hat dich nicht hereingelassen. Du wurdest eventuell aus diesem Raum entfernt.',
     notConnected:'Nicht verbunden — Nachrichten werden nicht gesendet', retryNow:'Erneut versuchen', stillNoNet:'Immer noch keine Verbindung. Versuche es gleich noch einmal.',
     netStatus:'Verbindungsstatus', netStatusNote:'Welcher Server geantwortet hat, wie schnell und was fehlgeschlagen ist. Tippe auf den roten Balken.',
-    lanTitle:'Gleiches WLAN (kein Server)', lanNote:'Personen im selben WLAN können mit dieser Adresse beitreten. Kein Internet nötig.',
-    lanJoinLabel:'WLAN-Adresse (optional)',
+    lanTitle:'Gleiches WLAN (schneller, optional)', lanNote:'Funktioniert über das Internet. Im selben WLAN ist eine direkte Verbindung möglich (schneller).',
+    lanJoinLabel:'Direkte WLAN-Adresse (optional)', lanOptional:'Wi-Fi',
   },
   ar: {
     tagline:'دردشة مشفّرة من الطرف إلى الطرف، بلا حسابات، تعيش في الذاكرة فقط.', slogan:'لا شيء يُسرَّب. لا شيء يُسلَّم.',
@@ -1221,8 +1225,8 @@ const STR = {
     lockOn:'تصوير الشاشة محظور 🔒', lockOff:'تصوير الشاشة غير محظور ⚠️', lockNoApp:'افتح تطبيق Kyvora لحظر تصوير الشاشة',
     joinRefused:'لم يسمح لك المضيف بالدخول. ربما تمت إزالتك من هذه الغرفة.', notConnected:'غير متصل — الرسائل لا تُرسل',
     retryNow:'إعادة المحاولة', stillNoNet:'لا يزال لا يوجد اتصال. حاول بعد قليل.', netStatus:'حالة الاتصال', netStatusNote:'أي خادم استجاب وكم استغرق وما الذي فشل. اضغط على الشريط الأحمر.',
-    lanTitle:'نفس شبكة Wi-Fi (بدون خادم)', lanNote:'من في نفس شبكة Wi-Fi يمكنه الدخول بهذا العنوان. لا حاجة للإنترنت.',
-    lanJoinLabel:'عنوان Wi-Fi (اختياري)',
+    lanTitle:'نفس Wi-Fi (أسرع، اختياري)', lanNote:'يعمل عبر الإنترنت. في نفس شبكة Wi-Fi يمكن الاتصال مباشرة (أسرع).',
+    lanJoinLabel:'عنوان Wi-Fi مباشر (اختياري)', lanOptional:'Wi-Fi',
   },
   ru: {
     tagline:'Чат со сквозным шифрованием, без аккаунтов, живёт только в памяти.', slogan:'Нечего утекать. Нечего передавать.',
@@ -1295,8 +1299,9 @@ const STR = {
     lockOn:'Снимок экрана заблокирован 🔒', lockOff:'Снимок экрана НЕ заблокирован ⚠️', lockNoApp:'Откройте приложение Kyvora, чтобы блокировать снимки',
     joinRefused:'Хост не пустил вас в комнату. Возможно, вас удалили из неё.', notConnected:'Нет соединения — сообщения не отправляются',
     retryNow:'Повторить', stillNoNet:'Соединения всё ещё нет. Попробуйте чуть позже.', netStatus:'Состояние соединения',
-    netStatusNote:'Какой сервер ответил, за сколько и что не удалось. Нажмите на красную полосу.', lanTitle:'Тот же Wi-Fi (без сервера)',
-    lanNote:'Люди в той же сети Wi-Fi войдут по этому адресу. Интернет не нужен.', lanJoinLabel:'Адрес Wi-Fi (необязательно)',
+    netStatusNote:'Какой сервер ответил, за сколько и что не удалось. Нажмите на красную полосу.', lanTitle:'Тот же Wi-Fi (быстрее, необязательно)',
+    lanNote:'Работает через интернет. В той же сети Wi-Fi можно подключиться напрямую (быстрее).', lanJoinLabel:'Прямой адрес Wi-Fi (необязательно)',
+    lanOptional:'Wi-Fi',
   },
   zh: {
     tagline:'端到端加密、无需账号、只存在于内存中的聊天。', slogan:'无可泄露。无可交出。', sloganShort:'无可泄露。', splashNote:'无需注册。无需邮箱。无需手机号。', enter:'进入应用',
@@ -1343,7 +1348,7 @@ const STR = {
     reconnectingNow:'正在重新连接…', speaker:'扬声器', mute:'静音', speakerOn:'扬声器已开', speakerOff:'扬声器已关', micOn:'麦克风已开', micOff:'麦克风已关',
     noInternet:'没有网络连接。请检查网络后重试。', lockOn:'已阻止屏幕截图 🔒', lockOff:'未阻止屏幕截图 ⚠️', lockNoApp:'请在 Kyvora 应用中打开以阻止截图', joinRefused:'主持人没有让你进入。你可能已被移出此房间。',
     notConnected:'未连接 — 消息无法发送', retryNow:'重试', stillNoNet:'仍无连接。请稍后再试。', netStatus:'连接状态', netStatusNote:'哪个服务器响应、耗时多久、失败原因。点按红色条查看。',
-    lanTitle:'同一 Wi-Fi（无服务器）', lanNote:'同一 Wi-Fi 的人可用此地址加入。无需互联网。', lanJoinLabel:'Wi-Fi 地址（可选）',
+    lanTitle:'同一 Wi-Fi（更快，可选）', lanNote:'通过互联网工作。在同一 Wi-Fi 下可直接连接（更快）。', lanJoinLabel:'直接 Wi-Fi 地址（可选）', lanOptional:'Wi-Fi',
   },
   ja: {
     tagline:'エンドツーエンド暗号化、アカウント不要、メモリ上だけで動くチャット。', slogan:'漏れるものはない。渡すものもない。', sloganShort:'漏れるものはない。', splashNote:'登録なし。メールなし。電話番号なし。',
@@ -1396,7 +1401,8 @@ const STR = {
     micOff:'マイクオフ', noInternet:'インターネット接続がありません。ネットワークを確認して再試行してください。', lockOn:'画面キャプチャをブロック中 🔒', lockOff:'画面キャプチャはブロックされていません ⚠️',
     lockNoApp:'ブロックするには Kyvora アプリで開いてください', joinRefused:'ホストが入室を許可しませんでした。このルームから退出させられた可能性があります。', notConnected:'未接続 — メッセージが送信されません',
     retryNow:'再試行', stillNoNet:'まだ接続がありません。少し後でもう一度お試しください。', netStatus:'接続状態', netStatusNote:'どのサーバーが応答したか、所要時間、失敗理由。赤いバーをタップ。',
-    lanTitle:'同じ Wi-Fi（サーバー不要）', lanNote:'同じ Wi-Fi の人はこのアドレスで参加できます。インターネット不要。', lanJoinLabel:'Wi-Fi アドレス（任意）',
+    lanTitle:'同じ Wi-Fi（高速・任意）', lanNote:'インターネット経由で動作します。同じ Wi-Fi なら直接接続できます（高速）。', lanJoinLabel:'直接 Wi-Fi アドレス（任意）',
+    lanOptional:'Wi-Fi',
   },
   ko: {
     tagline:'종단간 암호화, 계정 없는, 메모리에만 존재하는 채팅.', slogan:'유출될 것도, 넘길 것도 없습니다.', sloganShort:'유출될 것도 없습니다.', splashNote:'가입 없음. 이메일 없음. 전화번호 없음.',
@@ -1450,8 +1456,8 @@ const STR = {
     mute:'음소거', speakerOn:'스피커 켜짐', speakerOff:'스피커 꺼짐', micOn:'마이크 켜짐', micOff:'마이크 꺼짐', noInternet:'인터넷에 연결되어 있지 않습니다. 네트워크를 확인한 뒤 다시 시도하세요.',
     lockOn:'화면 캡처 차단됨 🔒', lockOff:'화면 캡처가 차단되지 않음 ⚠️', lockNoApp:'차단하려면 Kyvora 앱에서 여세요', joinRefused:'호스트가 입장을 허용하지 않았습니다. 이 방에서 내보내졌을 수 있습니다.',
     notConnected:'연결되지 않음 — 메시지가 전송되지 않습니다', retryNow:'다시 시도', stillNoNet:'아직 연결이 없습니다. 잠시 후 다시 시도하세요.', netStatus:'연결 상태',
-    netStatusNote:'어떤 서버가 응답했는지, 소요 시간, 실패 이유. 빨간 막대를 탭하세요.', lanTitle:'같은 Wi-Fi (서버 없음)', lanNote:'같은 Wi-Fi에 있는 사람은 이 주소로 참여할 수 있습니다. 인터넷 필요 없음.',
-    lanJoinLabel:'Wi-Fi 주소 (선택)',
+    netStatusNote:'어떤 서버가 응답했는지, 소요 시간, 실패 이유. 빨간 막대를 탭하세요.', lanTitle:'같은 Wi-Fi (더 빠름, 선택)', lanNote:'인터넷으로 작동합니다. 같은 Wi-Fi라면 직접 연결할 수 있습니다 (더 빠름).',
+    lanJoinLabel:'직접 Wi-Fi 주소 (선택)', lanOptional:'Wi-Fi',
   },
   pt: {
     tagline:'Conversa cifrada de ponta a ponta, sem contas, que vive só na RAM.', slogan:'Nada a vazar. Nada a entregar.',
@@ -1524,8 +1530,9 @@ const STR = {
     lockOn:'Captura de tela bloqueada 🔒', lockOff:'Captura de tela NÃO bloqueada ⚠️', lockNoApp:'Abra o app Kyvora para bloquear a captura',
     joinRefused:'O anfitrião não te deixou entrar. Podes ter sido removido desta sala.', notConnected:'Sem ligação — as mensagens não são enviadas',
     retryNow:'Tentar de novo', stillNoNet:'Ainda sem ligação. Tenta novamente daqui a pouco.', netStatus:'Estado da ligação',
-    netStatusNote:'Que servidor respondeu, em quanto tempo e o que falhou. Toca na barra vermelha.', lanTitle:'Mesmo Wi-Fi (sem servidor)',
-    lanNote:'Quem estiver no mesmo Wi-Fi pode entrar com este endereço. Não precisa de internet.', lanJoinLabel:'Endereço Wi-Fi (opcional)',
+    netStatusNote:'Que servidor respondeu, em quanto tempo e o que falhou. Toca na barra vermelha.', lanTitle:'Mesmo Wi-Fi (mais rápido, opcional)',
+    lanNote:'Funciona pela internet. Se estiverem no mesmo Wi-Fi podem ligar-se direto (mais rápido).', lanJoinLabel:'Endereço Wi-Fi direto (opcional)',
+    lanOptional:'Wi-Fi',
   },
   it: {
     tagline:'Chat cifrato end-to-end, senza account, che vive solo nella RAM.', slogan:'Niente da far trapelare. Niente da consegnare.',
@@ -1600,8 +1607,8 @@ const STR = {
     lockOff:'Cattura schermo NON bloccata ⚠️', lockNoApp:'Apri l\'app Kyvora per bloccare la cattura', joinRefused:'L’host non ti ha fatto entrare. Potresti essere stato rimosso da questa stanza.',
     notConnected:'Non connesso — i messaggi non partono', retryNow:'Riprova', stillNoNet:'Ancora nessuna connessione. Riprova tra poco.',
     netStatus:'Stato della connessione', netStatusNote:'Quale server ha risposto, in quanto tempo e cosa è fallito. Tocca la barra rossa.',
-    lanTitle:'Stesso Wi-Fi (senza server)', lanNote:'Chi è sullo stesso Wi-Fi può entrare con questo indirizzo. Non serve internet.',
-    lanJoinLabel:'Indirizzo Wi-Fi (facoltativo)',
+    lanTitle:'Stesso Wi-Fi (più veloce, facoltativo)', lanNote:'Funziona via internet. Se siete sullo stesso Wi-Fi potete collegarvi direttamente (più veloce).',
+    lanJoinLabel:'Indirizzo Wi-Fi diretto (facoltativo)', lanOptional:'Wi-Fi',
   },
   nl: {
     tagline:'End-tot-end versleutelde chat zonder account, die alleen in RAM leeft.', slogan:'Niets om te lekken. Niets om af te geven.',
@@ -1676,8 +1683,9 @@ const STR = {
     lockOn:'Schermopname geblokkeerd 🔒', lockOff:'Schermopname NIET geblokkeerd ⚠️', lockNoApp:'Open de Kyvora-app om opnemen te blokkeren',
     joinRefused:'De host heeft je niet toegelaten. Je bent mogelijk uit deze kamer verwijderd.', notConnected:'Niet verbonden — berichten worden niet verzonden',
     retryNow:'Opnieuw', stillNoNet:'Nog steeds geen verbinding. Probeer het zo opnieuw.', netStatus:'Verbindingsstatus',
-    netStatusNote:'Welke server antwoordde, hoe snel en wat mislukte. Tik op de rode balk.', lanTitle:'Zelfde wifi (geen server)',
-    lanNote:'Mensen op dezelfde wifi kunnen met dit adres deelnemen. Geen internet nodig.', lanJoinLabel:'Wifi-adres (optioneel)',
+    netStatusNote:'Welke server antwoordde, hoe snel en wat mislukte. Tik op de rode balk.', lanTitle:'Zelfde wifi (sneller, optioneel)',
+    lanNote:'Werkt via internet. Op dezelfde wifi kun je direct verbinden (sneller).', lanJoinLabel:'Direct wifi-adres (optioneel)',
+    lanOptional:'Wi-Fi',
   },
   pl: {
     tagline:'Czat szyfrowany end-to-end, bez kont, żyjący tylko w RAM.', slogan:'Nic do wycieku. Nic do wydania.', sloganShort:'Nic do wycieku.',
@@ -1750,8 +1758,8 @@ const STR = {
     lockOn:'Zrzut ekranu zablokowany 🔒', lockOff:'Zrzut ekranu NIEZABLOKOWANY ⚠️', lockNoApp:'Otwórz aplikację Kyvora, aby zablokować zrzuty',
     joinRefused:'Host nie wpuścił cię do pokoju. Być może zostałeś z niego usunięty.', notConnected:'Brak połączenia — wiadomości nie są wysyłane',
     retryNow:'Ponów', stillNoNet:'Wciąż brak połączenia. Spróbuj za chwilę.', netStatus:'Stan połączenia', netStatusNote:'Który serwer odpowiedział, jak szybko i co zawiodło. Dotknij czerwonego paska.',
-    lanTitle:'To samo Wi-Fi (bez serwera)', lanNote:'Osoby w tej samej sieci Wi-Fi dołączą tym adresem. Internet nie jest potrzebny.',
-    lanJoinLabel:'Adres Wi-Fi (opcjonalnie)',
+    lanTitle:'To samo Wi-Fi (szybciej, opcjonalnie)', lanNote:'Działa przez internet. W tej samej sieci Wi-Fi można połączyć się bezpośrednio (szybciej).',
+    lanJoinLabel:'Bezpośredni adres Wi-Fi (opcjonalnie)', lanOptional:'Wi-Fi',
   },
   id: {
     tagline:'Obrolan terenkripsi ujung-ke-ujung, tanpa akun, hanya hidup di RAM.', slogan:'Tidak ada yang bocor. Tidak ada yang diserahkan.',
@@ -1825,8 +1833,9 @@ const STR = {
     lockOn:'Tangkapan layar diblokir 🔒', lockOff:'Tangkapan layar TIDAK diblokir ⚠️', lockNoApp:'Buka aplikasi Kyvora untuk memblokir tangkapan',
     joinRefused:'Host tidak mengizinkanmu masuk. Kamu mungkin telah dikeluarkan dari ruangan ini.', notConnected:'Tidak terhubung — pesan tidak terkirim',
     retryNow:'Coba lagi', stillNoNet:'Masih tidak ada koneksi. Coba lagi sebentar lagi.', netStatus:'Status koneksi',
-    netStatusNote:'Server mana yang menjawab, berapa lama, dan apa yang gagal. Ketuk bilah merah.', lanTitle:'Wi-Fi sama (tanpa server)',
-    lanNote:'Orang di Wi-Fi yang sama bisa masuk dengan alamat ini. Tanpa internet.', lanJoinLabel:'Alamat Wi-Fi (opsional)',
+    netStatusNote:'Server mana yang menjawab, berapa lama, dan apa yang gagal. Ketuk bilah merah.', lanTitle:'Wi-Fi sama (lebih cepat, opsional)',
+    lanNote:'Bekerja lewat internet. Di Wi-Fi yang sama bisa tersambung langsung (lebih cepat).', lanJoinLabel:'Alamat Wi-Fi langsung (opsional)',
+    lanOptional:'Wi-Fi',
   },
   hi: {
     tagline:'एंड-टू-एंड एन्क्रिप्टेड, बिना अकाउंट, सिर्फ़ RAM में जीने वाली चैट।', slogan:'लीक करने को कुछ नहीं। सौंपने को कुछ नहीं।',
@@ -1896,8 +1905,9 @@ const STR = {
     lockOn:'स्क्रीन कैप्चर बंद है 🔒', lockOff:'स्क्रीन कैप्चर बंद नहीं है ⚠️', lockNoApp:'स्क्रीन कैप्चर रोकने के लिए Kyvora ऐप खोलें',
     joinRefused:'होस्ट ने आपको अंदर नहीं आने दिया। हो सकता है आपको इस रूम से निकाल दिया गया हो।', notConnected:'कनेक्ट नहीं है — संदेश नहीं जा रहे',
     retryNow:'फिर कोशिश करें', stillNoNet:'अभी भी कनेक्शन नहीं है। थोड़ी देर बाद फिर कोशिश करें।', netStatus:'कनेक्शन स्थिति',
-    netStatusNote:'कौन सा सर्वर जवाब दिया, कितना समय लगा और क्या विफल हुआ। लाल पट्टी दबाएँ।', lanTitle:'वही Wi-Fi (सर्वर नहीं)',
-    lanNote:'एक ही Wi-Fi पर मौजूद लोग इस पते से जुड़ सकते हैं। इंटरनेट ज़रूरी नहीं।', lanJoinLabel:'Wi-Fi पता (वैकल्पिक)',
+    netStatusNote:'कौन सा सर्वर जवाब दिया, कितना समय लगा और क्या विफल हुआ। लाल पट्टी दबाएँ।', lanTitle:'वही Wi-Fi (तेज़, वैकल्पिक)',
+    lanNote:'इंटरनेट पर काम करता है। एक ही Wi-Fi पर सीधे जुड़ सकते हैं (तेज़)।', lanJoinLabel:'सीधा Wi-Fi पता (वैकल्पिक)',
+    lanOptional:'Wi-Fi',
   },
 };
 let LANG = 'en';
@@ -2090,12 +2100,17 @@ async function openBox(key,box){
                 uctan uca sifreli gider; broker sadece sifreli kutu tasir.
    - "server" : kendi relay sunucun (WebSocket), ayni protokol.
    ====================================================================== */
+/* INTERNET YOLU: herkes her yerden baglanabilsin diye hem wss hem ws denenir.
+   Ilk cevap veren yeterli (hepsi beklenmez). */
 const BROKERS=[
   'wss://broker.emqx.io:8084/mqtt',
-  'wss://broker.emqx.io:8083/mqtt',      /* yedek port */
+  'ws://broker.emqx.io:8083/mqtt',
   'wss://broker.hivemq.com:8884/mqtt',
+  'ws://broker.hivemq.com:8000/mqtt',
+  'wss://mqtt-dashboard.com:8884/mqtt',
   'wss://test.mosquitto.org:8081',
-  'wss://mqtt.eclipseprojects.io:443/mqtt'
+  'wss://mqtt.eclipseprojects.io:443/mqtt',
+  'wss://broker.emqx.io:8084/mqtt'       /* son sans: tekrar */
 ];
 const TOPIC_APP='kyvora/1';
 
@@ -2281,7 +2296,7 @@ function lanPaintCard(){
   var card=$('lanCard'); if(!card) return;
   var field=$('lanJoinField'); 
   if(LAN.on && LAN.ip){
-    card.style.display='';
+    card.style.display='';       /* yalnizca ayni agdaysan hizlandirici (istege bagli) */
     var addr=LAN.ip+':'+LAN.port;
     var el=$('lanAddr'); if(el) el.textContent=addr;
     if(field) field.style.display='';
@@ -2289,7 +2304,7 @@ function lanPaintCard(){
   } else {
     card.style.display='none';
   }
-  if(field) field.style.display='';   /* katilma alani her zaman gorunur (istege bagli) */
+  if(field) field.style.display = (LAN.on && LAN.ip) ? '' : 'none';
 }
 
 function lanStartHub(){
@@ -2410,13 +2425,13 @@ function aConnectBroker(url, idx){
     var c;
     try{
       c = mqtt.connect(url, {clientId:'kv'+Math.random().toString(16).slice(2,10),
-        keepalive:25, clean:true, reconnectPeriod:1500, connectTimeout:9000, protocolVersion:4});
+        keepalive:25, clean:true, reconnectPeriod:1200, connectTimeout:6000, protocolVersion:4});
     }catch(e){ brkSet(idx,'fail',{err:'connect-throw'}); return res(false); }
     S.clients[idx]=c;
     var ok=false;
     var t0=Date.now();
     brkSet(idx,'try',{ms:0});
-    var to=setTimeout(function(){ if(!ok){ brkSet(idx,'fail',{ms:Date.now()-t0,err:'timeout'}); res(false); } },10000);
+    var to=setTimeout(function(){ if(!ok){ brkSet(idx,'fail',{ms:Date.now()-t0,err:'timeout'}); res(false); } },6000);
     c.on('connect', function(){
       ok=true; clearTimeout(to);
       brkSet(idx,'ok',{ms:Date.now()-t0});
@@ -2924,14 +2939,13 @@ async function autoOpen(mode){
   /* ODA KURMA: kimseyi bekleme. Baglanti zaten kuruluysa aninda devam et;
      degilse en fazla 4 sn bekle, sonra odayi yine ac (baglanti arkada tamamlanir). */
   if(mode==='create'){
-    /* 1) LAN KOPRUSU: ayni Wi-Fi'daki cihazlar dogrudan baglanir (sunucu yok) */
-    var lanRes=null;
-    try{ lanRes = lanStartHub(); }catch(e){}
-    LAN.hub = !!lanRes;
-    /* 2) LAN calismiyorsa yedek olarak internet koprusu de denenir */
-    if(!LAN.on && !mqttUp()){ aConnectAll().catch(function(){}); }
+    /* INTERNET YOLU HER ZAMAN ACILIR: herkes her yerden katilabilsin.
+       LAN koprusu yalnizca BONUS (ayni Wi-Fi'daysa daha hizli/dogrudan). */
+    if(!mqttUp()){ aConnectAll().catch(function(){}); }
+    try{ LAN.hub = !!lanStartHub(); }catch(e){}
   } else {
-    /* KATILMA: LAN adresi girildiyse DOGRUDAN ona baglan (internet gerekmez) */
+    /* KATILMA: LAN adresi YAZILDIYSA dogrudan host'a baglan (o zaman internet gerekmez).
+       Yazilmadiysa INTERNET uzerinden calisir — ayni Wi-Fi sart DEGIL. */
     var lanEntered='';
     try{ lanEntered = cleanName($('jLan')?$('jLan').value:'').replace(/\s/g,''); }catch(e){}
     if(lanEntered){
@@ -4869,6 +4883,13 @@ $('optSecure').onclick=function(){ turnOnSecure(!(ROOM_SET.secure)); };
 try{ $('netBarBtn').onclick=function(){ repairNet(); }; }catch(e){}
 try{ $('netBarTxt').onclick=function(){ openNetSheet(); }; }catch(e){}
 try{ $('netClose').onclick=function(){ $('sheetNet').classList.remove('on'); }; }catch(e){}
+try{
+  $('lanToggle').onclick=function(ev){
+    ev.preventDefault();
+    var f=$('lanJoinField');
+    if(f) f.style.display = (f.style.display==='none') ? '' : 'none';
+  };
+}catch(e){}
 try{ $('netRefresh').onclick=function(){ paintNetStatus(); repairNet(); }; }catch(e){}
 $('tglSecure').onclick=function(){ turnOnSecure(!(ROOM_SET.secure)); };
 $('optApprove').onclick=function(){ turnOnApprove(!ROOM_SET.approve); };
