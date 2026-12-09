@@ -386,3 +386,54 @@ cd server && npm install && npm start     # varsayılan port 8787
 Uygulama varsayılan olarak **Auto** modunda genel broker'ları kullanır; kendi relay'ini
 Ayarlar'dan veya derlemeye gömerken adres vererek kullanabilirsin. Detay: aşağıdaki
 "Kendi relay'ini kurmak" bölümü.
+
+## Üyelik açıkları kapatıldı (sürüm 1.0.0 güncellemesi)
+
+### Bildirilen sorun
+"Kullanıcı odadan ayrıldı ve tekrar girdi; eski çıktığı isim ve hesap kalıyor,
+böylece odaya spam atabiliyor."
+
+### Kök neden (ölçülerek doğrulandı)
+1. **Ayrılma mesajı kayboluyordu.** `btnLeave` MQTT paketini gönderdikten hemen
+   sonra bağlantıyı kapatıyordu; QoS 0 olduğu için paket genelde hiç çıkmıyordu ya
+   da kayboluyordu. Odada **hayalet kayıt** kalıyordu.
+2. **Roster senkronizasyonu tek yönlüydü.** `mstate` (tam liste) yalnızca *ekleme*
+   yapıyordu; bir üyenin listeden silindiği asla yayılmıyordu.
+3. **Kimlik yeniden kullanılabiliyordu.** `S.memberId` yalnızca ilk açılışta
+   üretiliyordu; aynı sekmede tekrar girince **eski kimlik** geri geliyordu.
+4. **Eski kimlik hâlâ mesaj atabiliyordu.** Mesaj alıcısı göndereni odada olup
+   olmadığını kontrol etmiyordu → odadan çıkan kişi eski kimliğiyle **spam** atabiliyordu.
+
+Ölçüm (önce): B ayrıldı → A'da üye sayısı 2 kaldı (hayalet) · tekrar girişte yeni kimlik
+ama eski kayıt silinmedi · eski kimlikle 20 mesaj → hepsi A'ya ulaştı.
+
+### Yapılanlar
+- **Ayrılma/atılma mesajı 3 kez gönderiliyor**, bağlantı 650 ms sonra kapatılıyor.
+- **`forgetMember()`**: tek noktadan tam temizlik — roster, isim önbelleği, yazıyor
+  göstergesi, o üyeye ait sohbet balonları, bekleyen onay isteği.
+- **Tam senkron artık iki yönlü**: host'un listesinde olmayan üye herkeste siliniyor.
+- **Her girişte yeni kimlik** üretiliyor; **`A.gone`** listesi ayrılan kimliğin geri
+  dönmesini engelliyor (yeni sekme/kopya dahil).
+- **Mesaj / yazıyor / arama sinyalleri** artık yalnızca odada kaydı olan kimliklerden
+  kabul ediliyor → yabancı veya ayrılmış kimlik spam atamıyor.
+- **Kalıcı atma**: atılan kişinin ismi SHA-256 ile etiketlenip (`nameTag`) yasaklanıyor;
+  aynı isimle **yeni hesapla** gelse bile odaya alınmıyor, sessizce reddediliyor.
+- **Tek dokunuşla atma**: onay penceresi kaldırıldı. İlk dokunuş düğmeyi "AT"
+  durumuna geçirir, 2,6 saniye içindeki ikinci dokunuş atar (yanlış basmaya karşı).
+- **Onaylı katılım akışı yeniden yazıldı**: onay KAPALIyken host otomatik izin verir,
+  AÇIKken onay ekranı düşer. Katılan taraf artık ayar paketini beklemek zorunda değil
+  (yarış koşulu kökten kalktı).
+
+### Doğrulama
+| Test | Sonuç |
+|---|---|
+| 5 kez çık–gir döngüsü | ✓ her çıkışta üye 2→1, hayalet yok |
+| Ayrılan kimlikle mesaj (saldırı) | ✓ engellendi, balon oluşmadı |
+| Odaya hiç girmemiş kimlikle mesaj | ✓ engellendi, roster'e eklenmedi |
+| Normal üye mesajı (kontrol) | ✓ geçiyor (filtre fazla katı değil) |
+| 20 spam mesaj | ✓ tek üye kaydı, şeritte tekrar yok |
+| Atılan kişi aynı isimle yeni hesapla | ✓ engellendi, sessiz ret |
+| Atma düğmesi (2 dokunuş) | ✓ atıldı, oturum kapandı, A'da 1 üye |
+| Onaylı katılım / oda ayarları / arama / dil | ✓ regresyon temiz |
+
+**APK:** 325.134 bayt · versionCode 11 · versionName **1.0.0** · imza v1+v2+v3.

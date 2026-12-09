@@ -279,6 +279,8 @@
     background:rgba(248,113,113,.1);display:grid;place-items:center;margin-left:8px}
   .kickbtn svg{width:15px;height:15px;stroke:var(--bad);fill:none;stroke-width:2;stroke-linecap:round}
   .kickbtn:active{background:rgba(248,113,113,.25)}
+  .kickbtn.armed{width:auto;flex:0 0 auto;padding:0 9px;background:var(--bad);border-color:var(--bad);color:#fff}
+  .kickbtn.armed span{color:#fff}
   /* odadaki kisiler seridi */
   #whoBar{display:flex;gap:7px;align-items:center;overflow-x:auto;padding:9px 14px 10px;
     border-bottom:1px solid var(--line);-webkit-overflow-scrolling:touch;scrollbar-width:none}
@@ -1950,6 +1952,16 @@ async function derive(code){
     fp: new Uint8Array(f).slice(0,4)
   };
 }
+/* Bir ismin KALICI etiketi: ayni oda + ayni isim her zaman ayni etiketi verir.
+   Isim sifreli tasindigi icin, "atilan kisi yeni hesapla geri girmesin" kontrolu
+   bu etiket uzerinden yapilir (sifreleme her seferinde farkli cikar). */
+async function nameTag(name){
+  try{
+    var raw=await crypto.subtle.digest('SHA-256',
+      enc.encode('kyvora-tag|'+S.roomId+'|'+cleanName(name||'').toLowerCase()));
+    return b64(new Uint8Array(raw)).replace(/[^A-Za-z0-9]/g,'').slice(0,12);
+  }catch(e){ return ''; }
+}
 async function seal(key,text){
   const iv=rnd(12);
   const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,enc.encode(text));
@@ -2072,7 +2084,7 @@ function autoFetch(msg, timeoutMs){
 var HB_MS=5000, OFF_MS=90000, HOST_SILENCE_MS=180000, FULL_SYNC_MS=25000, LEFT_MS=600000;
 var DEDUP_MAX=400;
 var A={room:null, loop:null, seen:{}, seenOrder:[], outbox:[], hbTimer:null, syncTimer:null,
-  lastUpTry:0, recovering:false};
+  lastUpTry:0, recovering:false, gone:{}, ban:{}, bannedIds:{}, tagOwner:{}, dupTag:{}};   /* gone: cikmis kimlikler · ban: atilan kimlikler */
 
 function aNow(){ return Date.now(); }
 function aSorted(){
@@ -2084,6 +2096,26 @@ function aOnline(m){
   if(!m) return false;
   if(m.left) return false;
   return (aNow()-m.lastHb) < OFF_MS;
+}
+/* Bir uyeyi odadan tamamen sil: roster, isim onbellegi, yaziyor gostergesi,
+   secili mesajlar ve arayuz. Ayrilan/atilan kimse ARKADA IZ BIRAKMAZ. */
+function forgetMember(id, announce){
+  if(!id) return;
+  var r=A.room; if(!r) return;
+  if(announce && r.members[id]) onServer({t:'sys', kind:'left', memberId:id});
+  delete r.members[id];
+  try{ delete names[id]; }catch(e){}
+  try{ delete nameQueue[id]; }catch(e){}
+  try{ if(typeof hideTyping==='function') hideTyping(id); }catch(e){}
+  try{ if(typeof removeBubblesOf==='function') removeBubblesOf(id); }catch(e){}
+  try{ delete KNOCK_SEEN[id]; }catch(e){}
+  try{ S.members=(S.members||[]).filter(function(m){ return m.id!==id; }); }catch(e){}
+  try{ renderWhoBar(); }catch(e){}
+}
+/* ayrilan uyenin balonlarini kaldir (roster'da gorunmesin) */
+function removeBubblesOf(id){
+  var list=$('msgs')?$('msgs').querySelectorAll('.bub[data-id]'):[];
+  for(var i=0;i<list.length;i++){ if(list[i].getAttribute('data-id')===id) list[i].remove(); }
 }
 function aExport(){
   return aSorted().map(function(m){
@@ -2207,7 +2239,7 @@ function aHeartbeat(force){
   /* arka planda cok sik yazma (pil + tarayici kisitlari) */
   if(!amVisible() && (aNow()-me.lastHb)<30000) return;
   me.lastHb=aNow();
-  aNetSend({t:'mhb', from:S.memberId, name:me.name, joinSeq:me.joinSeq,
+  aNetSend({t:'mhb', from:S.memberId, name:me.name, tag:A.myTag, joinSeq:me.joinSeq,
     hostId:r.hostId, hostSince:r.hostSince, hostReason:r.hostReason,
     appr: (me.id===r.hostId) ? !!ROOM_SET.approve : undefined,
     sec: (me.id===r.hostId) ? !!ROOM_SET.secure : undefined, ts:aNow()});
@@ -2276,10 +2308,25 @@ function aWire(){
       return;
     }
     var ex=r.members[m.from];
+    /* bu kimlik ayrilmisti: eski kimlikle geri donus YOK */
+    if(A.gone[m.from]){ return; }
+    /* atilmis isim: yeni kimlikle de odaya alinmaz (kalici isim etiketi) */
+    if(m.tag && A.ban && A.ban[m.tag]){
+      /* ayni isimle yeni hesap: SESSIZCE reddet (roster'e hic ekleme).
+         mkick GONDERME: yoksa odaya henuz girmemis kisiye "atildin" ekrani cikar. */
+      (A.bannedIds=A.bannedIds||{})[m.from]=1;
+      delete r.members[m.from];
+      return;
+    }
     var maxSeq=aSorted().reduce(function(a,x){ return Math.max(a,x.joinSeq||0); },0);
     if(!ex){
       r.members[m.from]={id:m.from, name:m.name||null, joinSeq:m.joinSeq||(maxSeq+1),
         lastHb:aNow(), connected:true};
+      /* ayni isimle ikinci kisi: karisiklik olmasin diye isaretle */
+      if(m.tag && A.tagOwner && A.tagOwner[m.tag] && A.tagOwner[m.tag]!==m.from){
+        A.dupTag[m.from]=1;
+      }
+      if(m.tag){ A.tagOwner=A.tagOwner||{}; if(!A.tagOwner[m.tag]) A.tagOwner[m.tag]=m.from; }
       onServer({t:'sys', kind:'join', memberId:m.from});
       aHeartbeat(); aFullSync(); aPushRoster();
     } else {
@@ -2291,6 +2338,8 @@ function aWire(){
   /* KARSI TARAF CANLI MI? mesaj, yaziyor, kalp atisi, sinyal... hepsi "hayatta" demek */
   function markAlive(id){
     if(!id) return;
+    if(A.gone[id]) return;               // ayrilmis kimlik canlanmaz
+    if(A.bannedIds[id]) return;          // atilmis kimlik canlanmaz
     var mem=r.members[id];
     if(!mem){ mem=r.members[id]={id:id, name:null, joinSeq:99, lastHb:aNow(), connected:true};
       onServer({t:'sys', kind:'join', memberId:id}); aFullSync(); }
@@ -2313,6 +2362,13 @@ function aWire(){
   });
   S.net.on('mhb', function(m){
     if(!m.from||m.from===S.memberId) return;
+    if(A.bannedIds[m.from]) return;      // atilmis kimlik geri eklenmez
+    if(m.tag && A.ban && A.ban[m.tag]){  // ayni isimle yeni hesap -> yine sessiz ret
+      forgetMember(m.from, false);
+      (A.bannedIds=A.bannedIds||{})[m.from]=1;
+      return;
+    }
+    if(A.gone[m.from]){ return; }        // ayrilmis kimlik geri eklenmez
     var ex=r.members[m.from];
     if(!ex){
       r.members[m.from]={id:m.from, name:m.name||null, joinSeq:m.joinSeq||99, lastHb:aNow(), connected:true};
@@ -2331,29 +2387,48 @@ function aWire(){
     markAlive(m.from);
     (m.members||[]).forEach(function(x){
       if(!x||!x.id||x.id===S.memberId) return;
+      if(A.gone[x.id]) return;           // ayrilmis kimlik geri gelmez
+      if(A.bannedIds[x.id]) return;      // atilmis kimlik geri gelmez
       var ex=r.members[x.id];
       if(!ex) r.members[x.id]={id:x.id, name:x.name, joinSeq:x.joinSeq||99, lastHb:aNow(), connected:true};
       else { ex.name=x.name||ex.name; ex.joinSeq=x.joinSeq||ex.joinSeq; ex.lastHb=aNow(); delete ex.left; }
     });
     if(m.hostId) aAdoptHost(m.hostId, m.hostSince, m.hostReason);
+    /* HOST'un tam listesi yetkilidir: bizde olup onda olmayan uyeleri sil */
+    var isHostState = (m.from && A.room && m.from===A.room.hostId);
+    if(isHostState){
+      var listed={}; (m.members||[]).forEach(function(x){ if(x&&x.id) listed[x.id]=1; });
+      listed[S.memberId]=1;
+      Object.keys(A.room.members).forEach(function(id){
+        if(!listed[id]){ forgetMember(id, true); }
+      });
+    }
     aPushRoster();
   });
   S.net.on('mm', function(m){
     if(!m.from||m.from===S.memberId) return;
     if(aSeen(m.mid)) return;
+    /* ayrilmis/atilmis kimlik MESAJ GONDEREMEZ: odada kaydi yoksa yok say */
+    if(A.gone[m.from] || A.bannedIds[m.from]) return;
+    if(!r.members[m.from] && m.from!==r.hostId) return;   /* taninmayan kimlik */
     markAlive(m.from);
     onServer({t:'msg', from:m.from, payload:m.payload, ts:m.ts, mid:(m.amid||m.mid)});
   });
   S.net.on('mty', function(m){
     if(!m.from||m.from===S.memberId||aSeen(m.mid)) return;
+    if(A.gone[m.from] || A.bannedIds[m.from]) return;
+    if(!r.members[m.from]) return;
     markAlive(m.from);
     onServer({t:'typing', from:m.from, on:m.on});
   });
   S.net.on('mleave', function(m){
     if(!m.from||m.from===S.memberId) return;
-    if(r.members[m.from]){ onServer({t:'sys', kind:'left', memberId:m.from}); delete r.members[m.from]; }
+    /* bu kimlik odadan cikti: bir daha geri donemez (yeniden giris = yeni kimlik) */
+    if(A.gone[m.from]){ /* zaten */ } else { A.gone[m.from]=aNow(); }
+    forgetMember(m.from, true);
     if(r.hostId===m.from){ r.hostId=null; r.hostSince=0; aElect('disconnect'); }
     aPushRoster();
+    aFullSync();
   });
   S.net.on('mclose', function(m){
     if(!m.from) return;
@@ -2377,17 +2452,20 @@ function aWire(){
     if(aSeen(m.mid)) return;
     /* tekrarli istekler: bar ayni kisiye aitse yeniden cizme */
     if(KNOCK===m.from && knocksShown()) return;
-    /* onayli katilim kapaliysa istek anlamsiz: cubuk gosterme */
-    if(!ROOM_SET.approve && iAmHost()) return;
-    /* onay ekranini YALNIZCA host gorur; digerleri sessizce gecirir */
+    /* host degilse sessizce gecir */
     if(!iAmHost()){
-      /* host 30 sn cevap vermezse host degisebilir; istegi yay ki yeni host da gorsun */
       if(!A.knockEcho || Date.now()-A.knockEcho>2500){
         A.knockEcho=Date.now();
-        aNetSend({t:'mknock', from:m.from, name:m.name, echo:1});
+        aNetSend({t:'mknock', from:m.from, name:m.name, tag:m.tag, echo:1});
       }
       return;
     }
+    /* onay KAPALI: otomatik izin ver (katilan bekletilmez) */
+    if(!ROOM_SET.approve){
+      aNetSend({t:'mknockres', from:S.memberId, to:m.from, ok:true});
+      return;
+    }
+    /* onay ACIK: yalnizca host onay ekranini gorur */
     onServer({t:'knock', from:m.from, name:m.name});
   });
   S.net.on('mknockres', function(m){
@@ -2398,16 +2476,28 @@ function aWire(){
   });
   /* host tarafindan odadan atilma */
   S.net.on('mkick', function(m){
-    if(!m.target||m.target!==S.memberId) return;
+    if(!m.target) return;
     if(!m.from||m.from!==A.room.hostId) return;    // yalnizca host atabilir
     if(aSeen(m.mid)) return;
-    onServer({t:'kicked', by:m.from});
+    /* atilan kisi YENI HESAPLA da geri giremez: sifreli isim izi yasaklanir */
+    if(m.tag && A.room){ (A.ban=A.ban||{})[m.tag]=1; }
+    (A.bannedIds=A.bannedIds||{})[m.target]=1;
+    if(m.target===S.memberId){ onServer({t:'kicked', by:m.from}); return; }
+    /* baskasi atildi: biz de listemizden silelim */
+    if(r.members[m.target]){
+      forgetMember(m.target, true);
+      if(r.hostId===m.target){ r.hostId=null; r.hostSince=0; aElect('disconnect'); }
+      aPushRoster();
+    }
   });
   /* arama */
   S.net.on('mcall', function(m){
     if(!m.from||m.from===S.memberId) return;
     if(m.to && m.to!==S.memberId) return;
     if(aSeen(m.mid)) return;
+    /* odada olmayan kimlik arama baslatamaz */
+    if(A.gone[m.from] || A.bannedIds[m.from]) return;
+    if(!r.members[m.from]) return;
     var sd=(m.sdp && m.sdp.type && m.sdp.sdp) ? {type:m.sdp.type, sdp:m.sdp.sdp}
            : (typeof m.sdp==='string' && m.sdp ? {type:(m.kind==='answer'?'answer':'offer'), sdp:m.sdp} : null);
     onServer({t:'call', kind:m.kind, from:m.from, name:m.name,
@@ -2526,7 +2616,9 @@ function aMakeNet(){
 }
 
 async function autoOpen(mode){
-  if(!S.memberId) S.memberId='kv'+Math.random().toString(16).slice(2,10);
+  /* HER girişte YENI kimlik: ayrilan kisi eski kimligiyle geri donemez */
+  S.memberId='kv'+Math.random().toString(16).slice(2,10);
+  A.myTag=null;
   await aConnectAll();
   A.room={members:{}, hostId:null, hostReason:'creator', hostSince:aNow()};
   S.net=aMakeNet();
@@ -2546,16 +2638,17 @@ async function autoOpen(mode){
   }
 
   // JOIN: yokla, cevaplari topla
+  A.myTag = await nameTag(S.name);      // kalici isim etiketi (ban kontrolu icin)
   var maxSeqSeen=0, foundHost=null;
   var found=await new Promise(function(res){
     var done=false;
     var to=setTimeout(function(){ if(!done){ done=true; res(false); } },12000);
-    S.net.send({t:'mjoin', from:S.memberId, name:sealed, probe:1});
+    S.net.send({t:'mjoin', from:S.memberId, name:sealed, tag:A.myTag, probe:1});
     /* onay istegini yoklamayi BEKLEMEDEN gonder: host daha erken gorsun.
        Onay kapaliysa host bunu yok sayar. */
-    try{ aNetSend({t:'mknock', from:S.memberId, name:S.name, wantEntry:1}); }catch(e){}
+    try{ aNetSend({t:'mknock', from:S.memberId, name:S.name, tag:A.myTag, wantEntry:1, early:1}); }catch(e){}
     var tick=setInterval(function(){
-      aNetSend({t:'mjoin', from:S.memberId, name:sealed, probe:1, seen:1});
+      aNetSend({t:'mjoin', from:S.memberId, name:sealed, tag:A.myTag, probe:1, seen:1});
     }, 2500);
     ['mhb','mjoin','mstate'].forEach(function(ev){
       S.net.on(ev,function(m){
@@ -2571,29 +2664,16 @@ async function autoOpen(mode){
   });
   if(!found){ stopAuto(); throw new Error(T.roomNotFound); }
 
-  /* ONAYLI KATILIM: once host'un guncel ayarini TOPLA (yaris kosulu olmasin),
-     sonra gerekiyorsa onay iste. Onceden ilk gelen mesaja gore karar veriliyordu
-     ve onay atlanabiliyordu. */
-  await new Promise(function(res){
-    var done=false, to=setTimeout(function(){ if(!done){ done=true; res(); } }, 2200);
-    var got=function(m){
-      if(done) return;
-      if(!m || !m.from || m.from===S.memberId) return;
-      if(m.appr===undefined) return;
-      if(A.room && A.room.hostId && m.from!==A.room.hostId) return;   // yalnizca host'un sozu
-      done=true; clearTimeout(to); res();
-    };
-    S.net.on('mhb',got); S.net.on('mstate',got); S.net.on('msettings',got);
-    /* host'a acikca sor */
-    aNetSend({t:'mjoin', from:S.memberId, name:sealed, probe:1, seen:1, wantSettings:1});
-    try{ aNetSend({t:'msettingsreq', from:S.memberId}); }catch(e){}
-  });
-  var needKnock = !!roomApprove;
-  if(needKnock){
-    try{ await knockForEntry(); }
-    catch(e){ stopAuto(); throw e; }
-  }
-
+  /* ONAYLI KATILIM — tek ve kesin akis:
+     Katilan kisi "girmek istiyorum" der. Host onayi ACIKSA ekranda sorar,
+     KAPALIYSA otomatik "gel" der. Boylece katilan taraf ayar bilgisini
+     beklemek zorunda kalmaz ve yaris kosulu olusmaz. */
+  stopKnock();
+  S._knockGranted=false;
+  startKnock();
+  try{ await waitForKnock(); }
+  catch(e){ stopKnock(); stopAuto(); throw e; }
+  stopKnock();
   var mine=maxSeqSeen+1;
   A.mySealed=sealed;
   A.room.members[S.memberId].joinSeq=mine;
@@ -2603,7 +2683,7 @@ async function autoOpen(mode){
     var h=others.length?others[0]:A.room.members[S.memberId];
     A.room.hostId=h.id; A.room.hostSince=aNow();
   }
-  aNetSend({t:'mjoin', from:S.memberId, name:sealed, joinSeq:mine});
+  aNetSend({t:'mjoin', from:S.memberId, name:sealed, tag:A.myTag, joinSeq:mine});
   aLoopStart(); aHeartbeat();
   setTimeout(aHeartbeat, 1200); setTimeout(aHeartbeat, 3500);
   setTimeout(aFullSync, 300); setTimeout(aFullSync, 2000);
@@ -2920,6 +3000,12 @@ async function onServer(m){
   else if(m.t==='closed'){ hardClose(m.msg||T.closedMsg); }
   else if(m.t==='kicked'){
     S.kicked=true;
+    /* atildigimiz an yayin yapmayi BIRAK: yoksa eski kimligimiz baskalarinin
+       listesine geri sizar */
+    S.leaveCalled=true;
+    try{ clearInterval(A.loop); A.loop=null; }catch(e){}
+    try{ clearInterval(A.syncTimer); A.syncTimer=null; }catch(e){}
+    try{ if(S.mode==='auto') autoShutdown(); }catch(e){}
     hardClose(T.kickedMsg);
   }
   else if(m.t==='error'){ toast(m.msg||T.serveErr); }
@@ -2927,6 +3013,7 @@ async function onServer(m){
   else if(m.t==='knock'){ showKnock(m.from, m.name); }
   else if(m.t==='knockres'){
     if(S._knock){ var f=S._knock; S._knock=null; f(m); }
+    if(m.ok) S._knockGranted=true;
     if(S.net) S.net._emit({t:'_knock', ok:m.ok});
   }
   else if(m.t==='call'){ queueCallSignal({kind:m.kind, from:m.from, name:m.name, sdp:m.sdp, cand:m.cand, to:m.to}); }
@@ -3040,16 +3127,23 @@ function enterRoom(){
   setTimeout(scroll,120);
 }
 /* host: uyeyi odadan at */
-function kickMember(id){
+async function kickMember(id){
   if(!id || id===S.memberId) return;
   if(S.hostId!==S.memberId){ toast(T.notHost,2600); return; }
   var nm=names[id]||shortTag(id);
+  /* kalici etiket: ayni isimle yeni hesapla geri giremesin */
+  var tag=await nameTag(nm);
   try{
-    if(S.mode!=='server' && S.net) S.net.send({t:'mkick', from:S.memberId, target:id});
+    if(tag){ A.ban=A.ban||{}; A.ban[tag]=1; }
+    A.bannedIds=A.bannedIds||{}; A.bannedIds[id]=1;
+    if(S.mode!=='server' && S.net){
+      S.net.send({t:'mkick', from:S.memberId, target:id, tag:tag});
+      setTimeout(function(){ try{ S.net.send({t:'mkick', from:S.memberId, target:id, tag:tag}); }catch(e){} },400);
+    }
     else if(S.ws) S.ws.send(JSON.stringify({t:'kick', target:id}));
   }catch(e){}
-  if(A.room && A.room.members[id]){ delete A.room.members[id]; aPushRoster(); }
-  S.members=S.members.filter(function(m){ return m.id!==id; });
+  forgetMember(id, false);
+  aPushRoster(); aFullSync();
   updateRoomSub(); renderSheet(); renderWhoBar();
   sys(fillN(T.kickedOut, nm));
   buzz([12,40,12]);
@@ -3297,9 +3391,27 @@ function renderSheet(){
       kick.className='kickbtn';
       kick.title=T.kickMember;
       kick.innerHTML='<svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>';
+      /* TEK DOKUNUS: onay penceresi YOK. Yanlislikla basmaya karsi
+         ilk dokunus "AT" durumuna gecirir, 2.6 sn icindeki 2. dokunus atar.
+         Durum DOM'da degil A.armKick'te tutulur: liste yeniden cizilse de kaybolmaz. */
+      var armedNow = A.armKick && A.armKick.id===mem.id && (Date.now()-A.armKick.ts)<2600;
+      kick.className = 'kickbtn' + (armedNow?' armed':'');
+      kick.innerHTML = armedNow
+        ? '<span style="font-size:10.5px;font-weight:800;letter-spacing:.04em">'+esc(T.kickSure||'AT')+'</span>'
+        : '<svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>';
       kick.onclick=function(ev){
         ev.stopPropagation();
-        if(!confirm(fillN(T.kickConfirm, displayName(mem.id)))) return;
+        var armed = A.armKick && A.armKick.id===mem.id && (Date.now()-A.armKick.ts)<2600;
+        if(!armed){
+          A.armKick={id:mem.id, ts:Date.now()};
+          kick.className='kickbtn armed';
+          kick.innerHTML='<span style="font-size:10.5px;font-weight:800;letter-spacing:.04em">'+esc(T.kickSure||'AT')+'</span>';
+          clearTimeout(A.armKick.t);
+          A.armKick.t=setTimeout(function(){ A.armKick=null; try{ renderSheet(); }catch(e){} },2600);
+          buzz(10);
+          return;
+        }
+        clearTimeout(A.armKick.t); A.armKick=null;
         kickMember(mem.id);
       };
       row.appendChild(kick);
@@ -3317,25 +3429,52 @@ function renderSheet(){
 }
 
 /* -------------------------- leave / close ----------------------- */
+/* Ayrilma mesajini GUVENILIR gonder: MQTT QoS 0'da tek paket kaybolabiliyor ve
+   baglanti hemen kapatilirsa paket hic cikmiyordu -> odada HAYALET kayit kaliyordu. */
+function sendLeaveNow(){
+  var id=S.memberId;
+  if(!id) return;
+  var one=function(){
+    try{
+      if(S.mode!=='server') aNetSend({t:'mleave', from:id});
+      else if(S.ws && S.ws.readyState===1) S.ws.send(JSON.stringify({t:'leave'}));
+    }catch(e){}
+  };
+  one(); setTimeout(one,140); setTimeout(one,420);
+}
 $('btnLeave').onclick=function(){
   $('sheetInfo').classList.remove('on');
   S.leaveCalled=true;
-  try{ S.ws.send(JSON.stringify({t:'leave'})); S.ws.close(); }catch(e){}
-  if(S.mode!=='server' && S.net){ try{ S.net.send({t:'mleave', from:S.memberId}); }catch(e){} }
+  sendLeaveNow();
   clearInterval(S.hb); clearTimeout(S.reconnect);
-  if(S.mode!=='server') autoShutdown(); else stopAuto();
-  reset(T.leftMsg);
+  /* baglantiyi hemen kesme: paketlerin cikmasi icin bekle */
+  setTimeout(function(){
+    try{ if(S.ws) S.ws.close(); }catch(e){}
+    if(S.mode!=='server') autoShutdown(); else stopAuto();
+    reset(T.leftMsg);
+  }, 650);
+  screen('screenHome'); toast(T.leftMsg,1600);
 };
 $('btnClose').onclick=function(){
   if(S.hostId!==S.memberId){ toast(T.notHost,3000); return; }
   if(!confirm(T.closeRoom+'?')) return;
   $('sheetInfo').classList.remove('on');
   S.leaveCalled=true;
-  try{ S.ws.send(JSON.stringify({t:'close'})); S.ws.close(); }catch(e){}
-  if(S.mode!=='server' && S.net){ try{ S.net.send({t:'mclose', from:S.memberId}); }catch(e){} }
+  var cid=S.memberId;
+  var one=function(){
+    try{
+      if(S.mode!=='server') aNetSend({t:'mclose', from:cid});
+      else if(S.ws && S.ws.readyState===1) S.ws.send(JSON.stringify({t:'close'}));
+    }catch(e){}
+  };
+  one(); setTimeout(one,140); setTimeout(one,420);
   clearInterval(S.hb); clearTimeout(S.reconnect);
-  setTimeout(function(){ if(S.mode!=='server') autoShutdown(); else stopAuto(); },400);
-  reset(T.closedMsg);
+  setTimeout(function(){
+    try{ if(S.ws) S.ws.close(); }catch(e){}
+    if(S.mode!=='server') autoShutdown(); else stopAuto();
+    reset(T.closedMsg);
+  },650);
+  screen('screenHome'); toast(T.closedMsg,1600);
 };
 function hardClose(msg){
   $('msgs').innerHTML=''; sys(msg); toast(msg,3200);
@@ -3438,7 +3577,46 @@ function clearKnock(){
   KNOCK=null;
 }
 /* katilan taraf: hosta istek gonder ve onay bekle */
-function knockForEntry(){
+/* --- onay istegi: tek noktadan yonetilir --- */
+var KNOCK_TIMER=null, KNOCK_WAITERS=[];
+function startKnock(){
+  /* NOT: KNOCK_TIMER yalnizca interval icin; burada onu kontrol ETME
+     (onceki hata: startKnock kendini durduruyordu) */
+  if(KNOCK_PENDING.length) return;
+  S._knockGranted=false;
+  var one=function(){
+    if(S._knockGranted){ stopKnock(); return; }
+    try{
+      if(S.mode!=='server') aNetSend({t:'mknock', from:S.memberId, name:S.name, tag:A.myTag, wantEntry:1});
+      else if(S.ws && S.ws.readyState===1) S.ws.send(JSON.stringify({t:'knock'}));
+    }catch(e){}
+  };
+  one();
+  /* ilk saniyelerde SIK tekrar: genel broker gecikmesi 5-10 sn olabiliyor */
+  [700,1500,2500,4000,6000].forEach(function(ms){ KNOCK_PENDING.push(setTimeout(one, ms)); });
+  KNOCK_TIMER=setInterval(one,4000);
+}
+var KNOCK_PENDING=[];
+function stopKnock(){
+  if(KNOCK_TIMER){ clearInterval(KNOCK_TIMER); KNOCK_TIMER=null; }
+  KNOCK_PENDING.splice(0).forEach(function(t){ clearTimeout(t); });
+  KNOCK_WAITERS.splice(0,KNOCK_WAITERS.length).forEach(function(w){ try{ w(null); }catch(e){} });
+}
+function waitForKnock(){
+  if(S._knockGranted) return Promise.resolve(true);
+  return new Promise(function(res,rej){
+    var done=false;
+    var to=setTimeout(function(){ if(!done){ done=true; rej(new Error(T.knockTimeout)); } },95000);
+    var check=function(){
+      if(S._knockGranted){ done=true; clearTimeout(to); res(true); }
+    };
+    var iv=setInterval(function(){ if(done){ clearInterval(iv); return; } check(); },400);
+    var onDeny=function(m){ if(done) return; if(m && m.ok===false && m.to===S.memberId){ done=true; clearTimeout(to); clearInterval(iv); rej(new Error(T.knockDenied)); } };
+    S.net.on('_knock',onDeny);
+  });
+}
+async function knockForEntry(){
+  if(!A.myTag){ try{ A.myTag=await nameTag(S.name); }catch(e){} }
   return new Promise(function(res,rej){
     knockSent=Date.now();
     var done=false, tries=0;
@@ -3457,7 +3635,7 @@ function knockForEntry(){
       tries++;
       if(S.mode!=='server'){
         /* istek kaybolmasin: 3 sn'de bir tekrarla (host yalnizca birini gosterir) */
-        aNetSend({t:'mknock', from:S.memberId, name:S.name, wantEntry:1});
+        aNetSend({t:'mknock', from:S.memberId, name:S.name, tag:A.myTag, wantEntry:1});
       } else {
         try{ S.ws.send(JSON.stringify({t:'knock'})); }catch(e){}
       }
