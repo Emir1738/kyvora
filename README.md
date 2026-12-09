@@ -581,3 +581,33 @@ ekranında odaya girmiş gibi görünüyordu** (sessiz ret + host cevabı yok).
 - Katılan taraf host'un kendisini **gerçekten gördüğünü** doğrular; görmüyorsa
   odaya girmez, "Host seni odaya almadı" mesajı görür (16 dilde).
 - Atılanlar listesi artık roster ile taşınır (yeniden bağlanan cihaz unutmaz).
+
+## ODA AÇMA: 6 saniye → 0,1 saniye
+
+### Kök neden
+Oda açma **hiçbir zaman ağ beklemiyordu** ama ağ bekletiliyordu: uygulama üç
+halka açık MQTT sunucusuna bağlanmayı deniyor ve **üçünün hepsi** cevap verene
+kadar bekliyordu. Bu sunucular Türkiye'den sık sık yavaş/erişilemez olduğu için
+"Oda Aç" ekranı saniyelerce dönüyor, bazen hiç açılmıyordu.
+
+### Çözüm
+- **Oda açma artık ağı beklemiyor.** Oda kodu ve şifreleme (21 ms) yerelde
+  hesaplanır, oda **anında** hazır olur; ağ bağlantısı arkada kurulur.
+  Bağlantı gelince oda otomatik olarak yeniden duyurulur (kimse kaçırmaz).
+- **İlk başarılı sunucu yeterli.** Önceden üçü de bekleniyordu; artık biri
+  bağlanınca devam edilir. Bağlantı yolu 3'ten **5'e** çıkarıldı
+  (emqx 8084 + 8083, hivemq, mosquitto, eclipse).
+- **Son çalışan sunucu hatırlanır** (`kyvora_broker`): sonraki açılışlar daha hızlı.
+- **Oda içinde bağlantı uyarısı:** bağlantı yoksa kırmızı şerit çıkar
+  ("Bağlantı yok — mesajlar gitmiyor") ve **Tekrar dene** düğmesi tek dokunuşla
+  yeniden bağlanır. Eskiden bu durum sessizdi; kullanıcı "her şey bozuk" görüyordu.
+- **Katılma** bağlantı olmadan denenmez: bağlantı yoksa ya da kod yanlışsa
+  ~10 sn içinde net hata verir ("İnternet yok" / "Bu kodla oda yok").
+
+### Ölçüm (APK içindeki dosyayla)
+| İşlem | Önce | Sonra |
+|---|---|---|
+| Oda açma | 6 000 ms | **108 ms** |
+| Katılma (geçerli kod) | 8-16 s | ~4 s |
+| Katılma (yanlış kod) | belirsiz | 12,4 s + net hata |
+| Katılma (internet yok) | belirsiz | 10,1 s + net hata |
