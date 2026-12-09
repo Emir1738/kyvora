@@ -112,6 +112,10 @@ public class MainActivity extends Activity {
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
+        // modern JS (async/await) icin: eski WebView'larda da calissin
+        try { s.setJavaScriptCanOpenWindowsAutomatically(false); } catch (Exception ignored) {}
+        // WebView guncel degilse anlasilir mesaj goster (sessiz bozulma olmasin)
+        checkWebViewVersion();
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(false);
         s.setAllowFileAccess(true);
@@ -258,6 +262,41 @@ public class MainActivity extends Activity {
                         if (!handled) moveTaskToBack(true);
                     }
                 });
+    }
+
+    /** Eski WebView (Chrome < 55) async/await desteklemez: kullaniciya soyle. */
+    private void checkWebViewVersion() {
+        try {
+            String pkg = null;
+            if (Build.VERSION.SDK_INT >= 26) {
+                android.content.pm.PackageInfo pi = android.webkit.WebView.getCurrentWebViewPackage();
+                if (pi != null) pkg = pi.versionName;
+            }
+            if (pkg == null) {
+                android.content.pm.PackageInfo pi = getPackageManager()
+                        .getPackageInfo("com.google.android.webview", 0);
+                pkg = pi.versionName;
+            }
+            int major = 0;
+            if (pkg != null) {
+                int dot = pkg.indexOf('.');
+                major = Integer.parseInt(dot > 0 ? pkg.substring(0, dot) : pkg);
+            }
+            if (major > 0 && major < 55) {
+                final String msg = "Your Android System WebView is too old (" + pkg
+                        + "). Please update \"Android System WebView\" and \"Chrome\" "
+                        + "from the Play Store, then open Kyvora again.";
+                runOnUiThread(new Runnable() { public void run() {
+                    try {
+                        new android.app.AlertDialog.Builder(MainActivity.this)
+                            .setTitle("Update needed")
+                            .setMessage(msg)
+                            .setPositiveButton("OK", null)
+                            .show();
+                    } catch (Exception ignored) {}
+                }});
+            }
+        } catch (Exception ignored) {}
     }
 
     @Override

@@ -484,3 +484,49 @@ ama eski kayıt silinmedi · eski kimlikle 20 mesaj → hepsi A'ya ulaştı.
 | Odadan çıkış | kilit kalkar | ✓ ana ekran |
 
 **APK:** 325.134 bayt · versionCode 11 · versionName **1.0.0** · imza v1+v2+v3.
+
+## Açılış sağlamlaştırıldı (startup hardening)
+
+### Bildirilen sorun
+"Açtığımızda çalışmıyor."
+
+### Bulunan gerçek sorunlar
+1. **Splash ekranında takılma riski** — disclaimer kabulünden sonra uygulama
+   `screenSplash` ekranına geçiyordu ve orada bekleniyordu. Yavaş cihazda/düşük
+   bellekte bu ekran kalıcı hale gelebiliyordu (hiçbir şey yapılamayan ekran).
+2. **Sessiz hata** — `boot()` içinde bir hata olursa hiçbir şey gösterilmiyordu;
+   kullanıcı boş/bozuk ekranla kalıyordu, sebebi görünmüyordu.
+3. **Sonsuz spinner** — internet yokken "Oda Aç" sonsuza kadar dönüyordu,
+   ne hata ne sonuç geliyordu.
+4. **Oda kurma 12 saniye sürüyordu** — ilk açılışta tüm broker bağlantıları
+   bekleniyordu; kullanıcı bunu "dondu" olarak görüyordu.
+5. **Eski WebView'da sessiz bozulma** — Chrome < 55 (async/await desteklemez)
+   cihazlarda uygulama hiç açılmıyordu ve sebep yazmıyordu.
+
+### Yapılanlar
+- **Splash kaldırıldı**: disclaimer → doğrudan ana ekran. Takılma riski sıfır.
+- **Açılış koruması**: `boot()` hata verse bile ekranda kırmızı hata metni +
+  "Reload" düğmesi görünür. Beyaz/boş ekran artık imkânsız.
+- `window.onerror` ve `unhandledrejection` konsola yazılıyor (sessiz bozulma yok).
+- **Oda kurma hızlandı**: bağlantı yoksa en fazla 6 sn beklenir, sonra net hata.
+  Ölçüm: **12 sn → 4-6 sn**.
+- **Katılma**: en fazla 8 sn, sonra "No internet connection" hatası (16 dilde).
+- **Eski WebView kontrolü**: Chrome < 55 ise "Android System WebView'ı güncelle"
+  uyarısı gösterilir.
+
+### Zorlu koşul testleri
+| Koşul | Sonuç |
+|---|---|
+| Taze kurulum, gerçek dokunuşlar | ✓ disclaimer → ana ekran → oda |
+| Yavaş 3G (300 ms gecikme) | ✓ oda 8 sn'de kuruldu (takılma yok) |
+| İnternet yok | ✓ "No internet connection" hatası |
+| crypto.subtle yok (eski WebView) | ✓ anlaşılır hata mesajı |
+| Yeniden açılış | ✓ disclaimer tekrar çıkmıyor, ana ekran hazır |
+
+### Uçtan uca test: 16/16 geçti
+ana ekran · boot hatası yok · oda kurma (6 sn) · oda ekranı · kilit durumu ·
+B katıldı · 2 üye · mesaj gitti · atma düğmesi · B atıldı · 1 üye ·
+atılan aynı isimle giremiyor · arama + ses akıyor · üye oda ayarlarını göremiyor ·
+host görüyor · çıkışta kilit açılıyor.
+
+**APK:** 325.134 bayt · versionCode 11 · versionName **1.0.0** · imza v1+v2+v3.

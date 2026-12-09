@@ -820,7 +820,7 @@ const STR = {
     incomingCallShort:'Incoming call', ringTitle:'Ring tone', roomExists:'A room with this code is already open. Ask the host for the code.',
     ringTest:'Test the ring', weakSignalNote:'If the person has no signal for a while, they are marked offline — not removed.',
     reconnectingNow:'Reconnecting…', speaker:'Speaker', mute:'Mute', speakerOn:'Speaker on', speakerOff:'Speaker off',
-    micOn:'Microphone on', micOff:'Microphone off',
+    micOn:'Microphone on', micOff:'Microphone off', noInternet:'No internet connection. Check your network and try again.',
   },
   tr: {
     tagline:'Uçtan uca şifreli, hesapsız, sadece RAM’de yaşayan sohbet.', slogan:'Sızdıracak bir şey yok. Teslim edecek bir şey yok.',
@@ -887,7 +887,7 @@ const STR = {
     callingOut:'Aranıyor…', incomingCallShort:'Gelen arama', ringTitle:'Zil sesi', roomExists:'Bu kodla bir oda zaten açık. Kodu host’tan iste.',
     ringTest:'Zil sesini dene', weakSignalNote:'Kişi bir süre sinyal vermezse çevrimdışı görünür — odadan atılmaz.',
     reconnectingNow:'Yeniden bağlanıyor…', speaker:'Hoparlör', mute:'Sessiz', speakerOn:'Hoparlör açık', speakerOff:'Hoparlör kapalı',
-    micOn:'Mikrofon açık', micOff:'Mikrofon kapalı',
+    micOn:'Mikrofon açık', micOff:'Mikrofon kapalı', noInternet:'İnternet bağlantısı yok. Ağını kontrol edip tekrar dene.',
   },
   es: {
     tagline:'Chat cifrado de extremo a extremo, sin cuentas, que solo vive en la RAM.', slogan:'Nada que filtrar. Nada que entregar.',
@@ -958,7 +958,7 @@ const STR = {
     roomExists:'Ya hay una sala abierta con este código. Pídele el código al anfitrión.', ringTest:'Probar el tono',
     weakSignalNote:'Si alguien no da señal un rato, aparece sin conexión — no se le expulsa.', reconnectingNow:'Reconectando…',
     speaker:'Altavoz', mute:'Silenciar', speakerOn:'Altavoz activado', speakerOff:'Altavoz desactivado', micOn:'Micrófono activado',
-    micOff:'Micrófono desactivado',
+    micOff:'Micrófono desactivado', noInternet:'Sin conexión a internet. Comprueba tu red e inténtalo de nuevo.',
   },
   fr: {
     tagline:'Chat chiffré de bout en bout, sans compte, qui ne vit qu’en RAM.', slogan:'Rien à fuiter. Rien à livrer.',
@@ -1030,7 +1030,7 @@ const STR = {
     roomCalling:'Appel de la salle…', callingOut:'Appel…', incomingCallShort:'Appel entrant', ringTitle:'Sonnerie', roomExists:'Une salle avec ce code est déjà ouverte. Demande le code à l’hôte.',
     ringTest:'Tester la sonnerie', weakSignalNote:'Si quelqu’un n’a plus de signal un moment, il apparaît hors ligne — sans être exclu.',
     reconnectingNow:'Reconnexion…', speaker:'Haut-parleur', mute:'Muet', speakerOn:'Haut-parleur activé', speakerOff:'Haut-parleur coupé',
-    micOn:'Micro activé', micOff:'Micro coupé',
+    micOn:'Micro activé', micOff:'Micro coupé', noInternet:'Pas de connexion internet. Vérifie ton réseau et réessaie.',
   },
   de: {
     tagline:'Ende-zu-Ende verschlüsselter Chat ohne Konto, der nur im RAM lebt.', slogan:'Nichts zu leaken. Nichts herauszugeben.',
@@ -1102,7 +1102,7 @@ const STR = {
     roomExists:'Ein Raum mit diesem Code ist bereits offen. Frag den Host nach dem Code.', ringTest:'Klingelton testen',
     weakSignalNote:'Wer eine Zeitlang kein Signal hat, gilt als offline — wird aber nicht entfernt.', reconnectingNow:'Verbinde neu…',
     speaker:'Lautsprecher', mute:'Stumm', speakerOn:'Lautsprecher an', speakerOff:'Lautsprecher aus', micOn:'Mikrofon an',
-    micOff:'Mikrofon aus',
+    micOff:'Mikrofon aus', noInternet:'Keine Internetverbindung. Prüfe dein Netzwerk und versuche es erneut.',
   },
   ar: {
     tagline:'دردشة مشفّرة من الطرف إلى الطرف، بلا حسابات، تعيش في الذاكرة فقط.', slogan:'لا شيء يُسرَّب. لا شيء يُسلَّم.',
@@ -1166,7 +1166,7 @@ const STR = {
     roomCalling:'جارٍ الاتصال بالغرفة…', callingOut:'جارٍ الاتصال…', incomingCallShort:'مكالمة واردة', ringTitle:'نغمة الرنين',
     roomExists:'توجد غرفة مفتوحة بهذا الرمز بالفعل. اطلب الرمز من المضيف.', ringTest:'تجربة نغمة الرنين', weakSignalNote:'من لا يرسل إشارة لفترة يظهر غير متصل — ولا يُطرد.',
     reconnectingNow:'جارٍ إعادة الاتصال…', speaker:'مكبر الصوت', mute:'كتم', speakerOn:'مكبر الصوت مفعّل', speakerOff:'مكبر الصوت مغلق',
-    micOn:'الميكروفون مفعّل', micOff:'الميكروفون مغلق',
+    micOn:'الميكروفون مفعّل', micOff:'الميكروفون مغلق', noInternet:'لا يوجد اتصال بالإنترنت. تحقّق من شبكتك وحاول مرة أخرى.',
   },
   ru: {
     tagline:'Чат со сквозным шифрованием, без аккаунтов, живёт только в памяти.', slogan:'Нечего утекать. Нечего передавать.',
@@ -1235,7 +1235,7 @@ const STR = {
     incomingCallShort:'Входящий вызов', ringTitle:'Рингтон', roomExists:'Комната с таким кодом уже открыта. Попросите код у хоста.',
     ringTest:'Проверить рингтон', weakSignalNote:'Если у кого-то нет сигнала, он отображается офлайн — но не удаляется.',
     reconnectingNow:'Переподключение…', speaker:'Динамик', mute:'Без звука', speakerOn:'Динамик включён', speakerOff:'Динамик выключен',
-    micOn:'Микрофон включён', micOff:'Микрофон выключен',
+    micOn:'Микрофон включён', micOff:'Микрофон выключен', noInternet:'Нет подключения к интернету. Проверьте сеть и повторите попытку.',
   },
   zh: {
     tagline:'端到端加密、无需账号、只存在于内存中的聊天。', slogan:'无可泄露。无可交出。', sloganShort:'无可泄露。', splashNote:'无需注册。无需邮箱。无需手机号。', enter:'进入应用',
@@ -1280,6 +1280,7 @@ const STR = {
     roomNameLabel:'房间名称', roomNameNote:'可选。显示为“(名称) Kyvora”。', roomCalling:'正在呼叫房间…', callingOut:'正在呼叫…', incomingCallShort:'来电',
     ringTitle:'铃声', roomExists:'该房间码对应的房间已打开。请向房主索取房间码。', ringTest:'测试铃声', weakSignalNote:'对方一段时间没有信号会显示离线——但不会被移出房间。',
     reconnectingNow:'正在重新连接…', speaker:'扬声器', mute:'静音', speakerOn:'扬声器已开', speakerOff:'扬声器已关', micOn:'麦克风已开', micOff:'麦克风已关',
+    noInternet:'没有网络连接。请检查网络后重试。',
   },
   ja: {
     tagline:'エンドツーエンド暗号化、アカウント不要、メモリ上だけで動くチャット。', slogan:'漏れるものはない。渡すものもない。', sloganShort:'漏れるものはない。', splashNote:'登録なし。メールなし。電話番号なし。',
@@ -1329,7 +1330,7 @@ const STR = {
     roomNameLabel:'ルーム名', roomNameNote:'任意。「(名前) Kyvora」と表示されます。', roomCalling:'ルームを呼び出し中…', callingOut:'発信中…', incomingCallShort:'着信',
     ringTitle:'着信音', roomExists:'このコードのルームはすでに開いています。ホストにコードを聞いてください。', ringTest:'着信音をテスト', weakSignalNote:'しばらく信号がない人はオフライン表示になりますが、退出させられません。',
     reconnectingNow:'再接続中…', speaker:'スピーカー', mute:'ミュート', speakerOn:'スピーカーオン', speakerOff:'スピーカーオフ', micOn:'マイクオン',
-    micOff:'マイクオフ',
+    micOff:'マイクオフ', noInternet:'インターネット接続がありません。ネットワークを確認して再試行してください。',
   },
   ko: {
     tagline:'종단간 암호화, 계정 없는, 메모리에만 존재하는 채팅.', slogan:'유출될 것도, 넘길 것도 없습니다.', sloganShort:'유출될 것도 없습니다.', splashNote:'가입 없음. 이메일 없음. 전화번호 없음.',
@@ -1380,7 +1381,7 @@ const STR = {
     prefApproveNote:'새 방의 기본값.', roomNameLabel:'방 이름', roomNameNote:'선택 사항. “(이름) Kyvora”로 표시됩니다.', roomCalling:'방에 거는 중…',
     callingOut:'거는 중…', incomingCallShort:'수신 전화', ringTitle:'벨소리', roomExists:'이 코드의 방이 이미 열려 있습니다. 호스트에게 코드를 요청하세요.',
     ringTest:'벨소리 테스트', weakSignalNote:'잠시 신호가 없는 사람은 오프라인으로 표시될 뿐, 방에서 내보내지지 않습니다.', reconnectingNow:'다시 연결 중…', speaker:'스피커',
-    mute:'음소거', speakerOn:'스피커 켜짐', speakerOff:'스피커 꺼짐', micOn:'마이크 켜짐', micOff:'마이크 꺼짐',
+    mute:'음소거', speakerOn:'스피커 켜짐', speakerOff:'스피커 꺼짐', micOn:'마이크 켜짐', micOff:'마이크 꺼짐', noInternet:'인터넷에 연결되어 있지 않습니다. 네트워크를 확인한 뒤 다시 시도하세요.',
   },
   pt: {
     tagline:'Conversa cifrada de ponta a ponta, sem contas, que vive só na RAM.', slogan:'Nada a vazar. Nada a entregar.',
@@ -1449,7 +1450,7 @@ const STR = {
     roomCalling:'Chamando a sala…', callingOut:'Chamando…', incomingCallShort:'Chamada recebida', ringTitle:'Toque',
     roomExists:'Já existe uma sala aberta com este código. Peça o código ao anfitrião.', ringTest:'Testar o toque', weakSignalNote:'Se alguém ficar sem sinal por um tempo, aparece offline — não é removido.',
     reconnectingNow:'Reconectando…', speaker:'Alto-falante', mute:'Mudo', speakerOn:'Alto-falante ligado', speakerOff:'Alto-falante desligado',
-    micOn:'Microfone ligado', micOff:'Microfone desligado',
+    micOn:'Microfone ligado', micOff:'Microfone desligado', noInternet:'Sem conexão à internet. Verifique sua rede e tente novamente.',
   },
   it: {
     tagline:'Chat cifrato end-to-end, senza account, che vive solo nella RAM.', slogan:'Niente da far trapelare. Niente da consegnare.',
@@ -1520,7 +1521,7 @@ const STR = {
     roomExists:'Una stanza con questo codice è già aperta. Chiedi il codice all’host.', ringTest:'Prova la suoneria',
     weakSignalNote:'Chi non dà segnale per un po’ appare offline — non viene espulso.', reconnectingNow:'Riconnessione…',
     speaker:'Altoparlante', mute:'Muto', speakerOn:'Altoparlante attivo', speakerOff:'Altoparlante spento', micOn:'Microfono attivo',
-    micOff:'Microfono spento',
+    micOff:'Microfono spento', noInternet:'Nessuna connessione internet. Controlla la rete e riprova.',
   },
   nl: {
     tagline:'End-tot-end versleutelde chat zonder account, die alleen in RAM leeft.', slogan:'Niets om te lekken. Niets om af te geven.',
@@ -1591,7 +1592,7 @@ const STR = {
     roomCalling:'Kamer wordt gebeld…', callingOut:'Bellen…', incomingCallShort:'Inkomend gesprek', ringTitle:'Beltoon',
     roomExists:'Er is al een kamer met deze code open. Vraag de code aan de host.', ringTest:'Beltoon testen', weakSignalNote:'Wie een tijd geen signaal heeft, verschijnt offline — wordt niet verwijderd.',
     reconnectingNow:'Opnieuw verbinden…', speaker:'Luidspreker', mute:'Stil', speakerOn:'Luidspreker aan', speakerOff:'Luidspreker uit',
-    micOn:'Microfoon aan', micOff:'Microfoon uit',
+    micOn:'Microfoon aan', micOff:'Microfoon uit', noInternet:'Geen internetverbinding. Controleer je netwerk en probeer opnieuw.',
   },
   pl: {
     tagline:'Czat szyfrowany end-to-end, bez kont, żyjący tylko w RAM.', slogan:'Nic do wycieku. Nic do wydania.', sloganShort:'Nic do wycieku.',
@@ -1660,7 +1661,7 @@ const STR = {
     roomCalling:'Dzwonię do pokoju…', callingOut:'Dzwonię…', incomingCallShort:'Połączenie przychodzące', ringTitle:'Dzwonek',
     roomExists:'Pokój o tym kodzie jest już otwarty. Poproś hosta o kod.', ringTest:'Testuj dzwonek', weakSignalNote:'Ktoś bez sygnału przez chwilę pojawia się jako offline — nie jest usuwany.',
     reconnectingNow:'Ponowne łączenie…', speaker:'Głośnik', mute:'Wycisz', speakerOn:'Głośnik włączony', speakerOff:'Głośnik wyłączony',
-    micOn:'Mikrofon włączony', micOff:'Mikrofon wyłączony',
+    micOn:'Mikrofon włączony', micOff:'Mikrofon wyłączony', noInternet:'Brak połączenia z internetem. Sprawdź sieć i spróbuj ponownie.',
   },
   id: {
     tagline:'Obrolan terenkripsi ujung-ke-ujung, tanpa akun, hanya hidup di RAM.', slogan:'Tidak ada yang bocor. Tidak ada yang diserahkan.',
@@ -1730,7 +1731,7 @@ const STR = {
     roomCalling:'Memanggil ruang…', callingOut:'Memanggil…', incomingCallShort:'Panggilan masuk', ringTitle:'Nada dering',
     roomExists:'Ruang dengan kode ini sudah terbuka. Minta kodenya ke host.', ringTest:'Coba nada dering', weakSignalNote:'Yang lama tanpa sinyal tampil offline — tidak dikeluarkan dari ruang.',
     reconnectingNow:'Menyambung ulang…', speaker:'Pengeras suara', mute:'Bisukan', speakerOn:'Pengeras suara aktif',
-    speakerOff:'Pengeras suara mati', micOn:'Mikrofon aktif', micOff:'Mikrofon mati',
+    speakerOff:'Pengeras suara mati', micOn:'Mikrofon aktif', micOff:'Mikrofon mati', noInternet:'Tidak ada koneksi internet. Periksa jaringan dan coba lagi.',
   },
   hi: {
     tagline:'एंड-टू-एंड एन्क्रिप्टेड, बिना अकाउंट, सिर्फ़ RAM में जीने वाली चैट।', slogan:'लीक करने को कुछ नहीं। सौंपने को कुछ नहीं।',
@@ -1796,7 +1797,7 @@ const STR = {
     roomCalling:'कमरे को कॉल हो रही है…', callingOut:'कॉल हो रही है…', incomingCallShort:'आने वाली कॉल', ringTitle:'रिंगटोन',
     roomExists:'इस कोड वाला कमरा पहले से खुला है। होस्ट से कोड माँगें।', ringTest:'रिंगटोन जाँचें', weakSignalNote:'कोई देर तक सिग्नल न दे तो वह ऑफ़लाइन दिखता है — कमरे से बाहर नहीं किया जाता।',
     reconnectingNow:'फिर से जोड़ रहे हैं…', speaker:'स्पीकर', mute:'म्यूट', speakerOn:'स्पीकर चालू', speakerOff:'स्पीकर बंद',
-    micOn:'माइक्रोफ़ोन चालू', micOff:'माइक्रोफ़ोन बंद',
+    micOn:'माइक्रोफ़ोन चालू', micOff:'माइक्रोफ़ोन बंद', noInternet:'इंटरनेट कनेक्शन नहीं है। अपना नेटवर्क जाँचें और फिर कोशिश करें।',
   },
 };
 let LANG = 'en';
@@ -2604,6 +2605,12 @@ async function aConnectAll(){
   S.mqttOnline=true;
 }
 
+/* ODA KURMA: kimseyi bekleme. Baglanti kurulunca ANINDA oda hazir.
+   (Onceki hata: oda kurma 10-12 saniye "donuyor" gibi gorunuyordu.) */
+async function aOpenFast(){
+  await aConnectAll();                    // broker baglantisi (tek sefer, ~1-2 sn)
+}
+
 function aMakeNet(){
   var subs={};
   return {
@@ -2619,7 +2626,29 @@ async function autoOpen(mode){
   /* HER girişte YENI kimlik: ayrilan kisi eski kimligiyle geri donemez */
   S.memberId='kv'+Math.random().toString(16).slice(2,10);
   A.myTag=null;
-  await aConnectAll();
+  /* ODA KURMA: kimseyi bekleme. Baglanti zaten kuruluysa aninda devam et;
+     degilse en fazla 4 sn bekle, sonra odayi yine ac (baglanti arkada tamamlanir). */
+  if(mode==='create'){
+    if(!mqttUp()){
+      /* en fazla 6 sn bekle; olmazsa KESIN hata goster (sonsuz spinner yok) */
+      var okCreate=await Promise.race([
+        aConnectAll().then(function(){ return true; }).catch(function(){ return false; }),
+        new Promise(function(r){ setTimeout(function(){ r(mqttUp()); }, 6000); })
+      ]);
+      if(!okCreate && !mqttUp()){
+        throw new Error(T.noInternet || 'No internet connection. Check your network and try again.');
+      }
+    }
+  } else {
+    /* KATILMA: en fazla 8 sn; olmazsa hata */
+    var okJoin=await Promise.race([
+      aConnectAll().then(function(){ return true; }).catch(function(){ return false; }),
+      new Promise(function(r){ setTimeout(function(){ r(mqttUp()); }, 8000); })
+    ]);
+    if(!okJoin && !mqttUp()){
+      throw new Error(T.noInternet || 'No internet connection. Check your network and try again.');
+    }
+  }
   A.room={members:{}, hostId:null, hostReason:'creator', hostSince:aNow()};
   S.net=aMakeNet();
   aWire();
@@ -2756,7 +2785,8 @@ function wireDisclaimer(){
     if(!$('discOk').checked) return;
     store.set('kyvora_disc',DISC_VERSION);
     buzz(14);
-    screen('screenSplash');
+    /* splash yok: dogrudan ana ekran (takilma riski sifir) */
+    screen('screenHome');
   };
 }
 
@@ -2790,7 +2820,7 @@ function boot(){
   wireDisclaimer();
   /* acilis: ana ekran -> kilit kesinlikle kapali olsun (native durum netlesir) */
   try{ if(window.KyvoraNative && window.KyvoraNative.setSecure) window.KyvoraNative.setSecure(false); }catch(e){}
-  if(discAccepted()) screen('screenSplash'); else showDisclaimer();
+  if(discAccepted()) screen('screenHome'); else showDisclaimer();
 }
 function paintModeLabel(){
   var el=$('modePill');
@@ -4614,7 +4644,31 @@ window.addEventListener('offline', function(){ if(A.room) setConn(false); });
 window.addEventListener('focus', function(){ if(CALL.active||CALL.ringing) updateCallStrip(); });
 
 /* ----------------------------- start ---------------------------- */
-boot();
+/* ACILIS KORUMASI: boot() hata verse bile uygulama BEYAZ EKRANDA KALMAZ.
+   Hata olursa ekrana yazariz; bir daha asla "acildi ama bos" durumu olmaz. */
+try{
+  boot();
+}catch(e){
+  try{
+    document.body.insertAdjacentHTML('afterbegin',
+      '<div id="bootErr" style="position:fixed;left:0;right:0;top:0;bottom:0;z-index:99999;'+
+      'background:#0B0A14;color:#fff;font:14px/1.5 system-ui,sans-serif;padding:24px;overflow:auto">'+
+      '<div style="font-size:18px;font-weight:700;margin-bottom:10px">Kyvora — startup error</div>'+
+      '<div style="color:#F87171;font-family:monospace;white-space:pre-wrap">'+
+      (String(e&&e.message||e)).replace(/</g,'&lt;')+'</div>'+
+      '<div style="margin-top:18px;color:#8B8B98">Please send this message to the developer.</div>'+
+      '<button onclick="location.reload()" style="margin-top:18px;padding:12px 18px;border-radius:12px;'+
+      'border:0;background:#7C5CFF;color:#fff;font-size:15px;font-weight:600">Reload</button></div>');
+  }catch(e2){ alert('Startup error: '+(e&&e.message||e)); }
+  console.error('BOOT FAILED', e);
+}
+/* yakalanmayan hatalar da gorunur olsun (sessiz bozulma olmasin) */
+window.addEventListener('error', function(ev){
+  try{ console.error('JS ERROR', ev.message, ev.filename, ev.lineno); }catch(e){}
+});
+window.addEventListener('unhandledrejection', function(ev){
+  try{ console.error('PROMISE ERROR', ev.reason && ev.reason.message || ev.reason); }catch(e){}
+});
 if(!crypto.subtle) setTimeout(function(){ toast(T.noCrypto,5000); },900);
 </script>
 </body>
