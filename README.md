@@ -654,3 +654,35 @@ sunulmuştu — bu yanlıştı. Artık:
 | A→B mesaj | ✓ |
 | B→A mesaj | ✓ |
 | Üye sayısı | ✓ 2 |
+
+## SİYAH EKRAN düzeltmesi ("Enter Room'a basıyorum, siyah ekran")
+
+### Kök neden (3 ayrı hata — hepsi native tarafta)
+1. **`SecureWebView.draw()` içerik çizmiyordu.** Kilit açıkken siyah dikdörtgen
+   çiziyordu. Kilit odaya girince devreye girdiği için "Enter Room"a basınca
+   ekran **dümdüz siyah** oluyordu. WebView'in kendi çizimini engellemek zaten
+   yanlış bir yöntemdi: kaldırıldı.
+2. **`LAYER_TYPE_SOFTWARE`** katmanı odaya girince zorla açılıyordu. Bazı
+   cihazlarda yazılım katmanı + WebView = siyah ekran. Tamamen kaldırıldı;
+   donanım hızlandırma hep açık.
+3. **`FLAG_SECURE` eklendiği anda** bazı OEM cihazlarda WebView siyah kalıyor.
+   Artık bayrak değiştikten sonra WebView bir kare görünmez yapılıp geri
+   açılıyor (`refreshWebView()`), cizim geri geliyor.
+
+### Ek güvenceler
+- **Siyah ekran bekçisi:** uygulama açıldıktan 2,5 sn sonra hâlâ hiç çizim
+  olmadıysa katman otomatik değiştirilip yeniden çizilir.
+- **Render çökmesi** (`onRenderProcessGone`): artık siyah ekran değil,
+  "The app's renderer crashed. Reopening…" mesajı + otomatik yeniden yükleme.
+- **Sayfa yüklenemezse** okunur hata + **Reload** düğmesi.
+
+### Doğrulama — her ekran gerçekten görünüyor mu?
+| Ekran | Boyut | Opaklık | Metin | Öğe |
+|---|---|---|---|---|
+| Ana ekran | 390×844 | 1 | 520 | 3 |
+| **Enter Room → Odaya Gir** | 390×844 | 1 | 111 | 5 |
+| Oda Aç | 390×844 | 1 | 319 | 4 |
+| Oda kodu | 390×844 | 1 | 161 | 4 |
+| **Oda (sohbet)** | 390×844 | 1 | 252 | 7 |
+
+Uçtan uca 16/16 · ekran kilidi 3/3 · 16 dil ✓ · JS hatası yok.

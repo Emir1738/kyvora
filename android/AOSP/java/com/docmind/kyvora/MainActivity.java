@@ -55,6 +55,10 @@ public class MainActivity extends Activity {
     /** pencerede gercekten uygulanan durum (dogrulama icin) */
     private volatile boolean secureApplied = false;
     private android.os.Handler mainHandler;
+    /** WebView gercekten cizildi mi? (siyah ekran teshisi) */
+    private volatile boolean firstDrawDone = false;
+    /** siyah ekran yerine gosterilen mesaj katmani */
+    private android.view.View fatalView;
     /** Ayni Wi-Fi aginda host koprusu (sunucu gerekmez). */
     private LanHub lanHub;
     private final android.os.Handler pump = new android.os.Handler(android.os.Looper.getMainLooper());
@@ -148,16 +152,33 @@ public class MainActivity extends Activity {
            kayit uygulamalari pencere bayragini atlayabiliyor. Bu yuzden
            yalnizca oda ekraninda icerik Surface'e konur; diger zaman normal
            (donanim) cizim kullanilir ve ekran goruntusu sorunsuz alinir. */
-        try {
-            if (Build.VERSION.SDK_INT >= 16) {
-                web.setLayerType(secureWanted ? View.LAYER_TYPE_SOFTWARE : View.LAYER_TYPE_HARDWARE, null);
-            }
-        } catch (Exception ignored) {}
-
         // arama sirasinda ekran kapanmasin
         try { getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); } catch (Exception ignored) {}
 
         web.addJavascriptInterface(new Bridge(), "KyvoraNative");
+        /* SIYAH EKRAN KORUMASI: 2.5 sn icinde hic cizim olmadiysa
+           (bazi OEM cihazlarda donanim katman hatasi) kendini onar. */
+        web.setBackgroundColor(Color.parseColor("#0B0A14"));
+        if (mainHandler != null) mainHandler.postDelayed(new Runnable() {
+            @Override public void run() {
+                try {
+                    if (!firstDrawDone && web != null) {
+                        web.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+                        web.invalidate();
+                        mainHandler.postDelayed(new Runnable() {
+                            @Override public void run() {
+                                try {
+                                    if (!firstDrawDone && web != null) {
+                                        web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+                                        web.invalidate();
+                                    }
+                                } catch (Exception ignored) {}
+                            }
+                        }, 1200);
+                    }
+                } catch (Exception ignored) {}
+            }
+        }, 2500);
         try {
             final String wv = android.os.Build.VERSION.SDK_INT >= 26 && android.webkit.WebView.getCurrentWebViewPackage() != null
                     ? android.webkit.WebView.getCurrentWebViewPackage().versionName : "?";
@@ -198,6 +219,24 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail d) {
+                /* Render sureci coktu: siyah ekran birakMA, mesaj goster ve yeniden yukle */
+                try {
+                    showFatal("The app's renderer crashed. Reopening...", true);
+                } catch (Exception ignored) {}
+                return true;
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest req, android.webkit.WebResourceError err) {
+                try {
+                    if (req != null && req.isForMainFrame()) {
+                        showFatal("Page could not load: " + (err == null ? "" : err.getDescription()), false);
+                    }
+                } catch (Exception ignored) {}
+            }
+
+            @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 Uri u = req.getUrl();
                 if (u == null) return false;
@@ -211,6 +250,12 @@ public class MainActivity extends Activity {
             }
         });
 
+        /* ilk cizim tamamlandi mi? (siyah ekran teshisi icin) */
+        try {
+            web.getViewTreeObserver().addOnDrawListener(new android.view.ViewTreeObserver.OnDrawListener() {
+                @Override public void onDraw() { firstDrawDone = true; }
+            });
+        } catch (Exception ignored) {}
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onPermissionRequest(final android.webkit.PermissionRequest request) {
@@ -320,16 +365,89 @@ public class MainActivity extends Activity {
             }
             if (web != null) {
                 web.setSecureWanted(on);   // WebView tarafinda da ayni karar
-                try {
-                    if (Build.VERSION.SDK_INT >= 16) {
-                        web.setLayerType(on ? View.LAYER_TYPE_SOFTWARE
-                                            : View.LAYER_TYPE_HARDWARE, null);
-                    }
-                } catch (Exception ignored) {}
                 web.invalidate();
             }
+            refreshWebView();
             secureApplied = on;
         } catch (Exception ignored) {}
+    }
+
+    /**
+     * Pencere bayragi degistikten sonra WebView'i guvenle tazeler.
+     * (Bazi cihazlarda FLAG_SECURE eklenince WebView siyah kaliyor; gorunurlugu
+     *  bir kare kapatip acmak cizimi geri getirir.)
+     */
+    private void refreshWebView() {
+        if (web == null) return;
+        try {
+            web.post(new Runnable() {
+                @Override public void run() {
+                    try {
+                        if (web == null) return;
+                        web.setVisibility(View.INVISIBLE);
+                        web.postDelayed(new Runnable() {
+                            @Override public void run() {
+                                try {
+                                    if (web == null) return;
+                                    web.setVisibility(View.VISIBLE);
+                                    web.invalidate();
+                                } catch (Exception ignored) {}
+                            }
+                        }, 60);
+                    } catch (Exception ignored) {}
+                }
+            });
+        } catch (Exception ignored) {}
+    }
+
+    /** Siyah ekran yerine OKUNUR mesaj goster (asla bos ekran birakma). */
+    private void showFatal(final String msg, final boolean reload) {
+        runOnUiThread(new Runnable() {
+            @Override public void run() {
+                try {
+                    if (fatalView != null) { try { removeContentView(); } catch (Exception ignored) {} }
+                    android.widget.LinearLayout box = new android.widget.LinearLayout(MainActivity.this);
+                    box.setOrientation(android.widget.LinearLayout.VERTICAL);
+                    box.setBackgroundColor(Color.parseColor("#0B0A14"));
+                    int pad = (int) (24 * getResources().getDisplayMetrics().density);
+                    box.setPadding(pad, pad * 2, pad, pad);
+                    android.widget.TextView t = new android.widget.TextView(MainActivity.this);
+                    t.setText("Kyvora\n\n" + msg);
+                    t.setTextColor(Color.WHITE);
+                    t.setTextSize(16);
+                    box.addView(t);
+                    android.widget.Button b = new android.widget.Button(MainActivity.this);
+                    b.setText("Reload");
+                    b.setOnClickListener(new View.OnClickListener() {
+                        @Override public void onClick(View v) {
+                            try {
+                                fatalView = null;
+                                setContentView(web);
+                                web.reload();
+                            } catch (Exception ignored) {}
+                        }
+                    });
+                    box.addView(b);
+                    fatalView = box;
+                    setContentView(box);
+                    if (reload && mainHandler != null) {
+                        mainHandler.postDelayed(new Runnable() {
+                            @Override public void run() {
+                                try {
+                                    fatalView = null;
+                                    setContentView(web);
+                                    web.reload();
+                                } catch (Exception ignored) {}
+                            }
+                        }, 1500);
+                    }
+                } catch (Exception ignored) {}
+            }
+        });
+    }
+
+    private void removeContentView() {
+        try { ((android.view.ViewGroup) getWindow().getDecorView()).removeAllViews(); } catch (Exception ignored) {}
     }
 
     /** Eski WebView (Chrome < 55) async/await desteklemez: kullaniciya soyle. */
