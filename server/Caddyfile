@@ -1,0 +1,19 @@
+# ------------------------------------------------------------------
+#  Kyvora relay — Caddy ile otomatik HTTPS/WSS (VPS icin onerilen)
+#  Kurulum:
+#    1) sunucuya caddy kur   (https://caddyserver.com/docs/install)
+#    2) alan adinin A kaydini bu sunucuya yonlendir
+#    3) KYVORA_ALAN_ADI'ni degistir, sonra:  caddy run --config Caddyfile
+# ------------------------------------------------------------------
+kyvora.alanadim.com {
+    reverse_proxy 127.0.0.1:8787
+    encode zstd gzip
+    header {
+        Strict-Transport-Security "max-age=31536000"
+        X-Content-Type-Options "nosniff"
+        -Server
+    }
+    log {
+        output discard          # gizlilik: erisim logu tutulmaz
+    }
+}

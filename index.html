@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DocMind Kyvora — Kurulum Rehberi</title>
+<style>
+  :root{--bg:#07070c;--card:rgba(255,255,255,.05);--line:rgba(255,255,255,.1);--txt:#eef0ff;--dim:#9096b4;--v1:#7c5cff;--v2:#22d3ee;--ok:#34d399}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(900px 500px at 10% -10%,rgba(124,92,255,.25),transparent 60%),radial-gradient(700px 400px at 100% 100%,rgba(34,211,238,.15),transparent 60%),var(--bg);
+       color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.6;padding:28px 18px 60px}
+  .wrap{max-width:860px;margin:0 auto}
+  header{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+  .logo{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(145deg,#7c5cff,#22d3ee);box-shadow:0 14px 40px -12px rgba(124,92,255,.8)}
+  .logo svg{width:28px;height:28px}
+  h1{font-size:26px;margin:0;letter-spacing:-.6px}
+  h1 span{background:linear-gradient(90deg,var(--v1),var(--v2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--dim);font-size:14px;margin:2px 0 26px}
+  .badges{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:26px}
+  .badge{font-size:11.5px;font-weight:700;color:var(--ok);background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.28);padding:5px 11px;border-radius:99px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:16px}
+  .card h2{margin:0 0 6px;font-size:17px;letter-spacing:-.3px;display:flex;align-items:center;gap:9px}
+  .num{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;font-size:12.5px;font-weight:800;
+       background:linear-gradient(135deg,var(--v1),var(--v2));color:#fff;flex:0 0 24px}
+  .card p,.card li{font-size:14px;color:#c9cde3}
+  .card ul{margin:8px 0 0;padding-left:19px}
+  .card li{margin:5px 0}
+  code{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.08);padding:2px 7px;border-radius:6px;font-size:12.5px;font-family:ui-monospace,Menlo,monospace;color:#a8e9ff}
+  pre{background:#0b0c14;border:1px solid var(--line);border-radius:12px;padding:13px 15px;overflow-x:auto;font-size:12.5px;line-height:1.55}
+  pre code{background:none;border:none;padding:0;color:#c6e9ff}
+  .shots{display:flex;gap:12px;overflow-x:auto;padding:4px 0 12px}
+  .shots img{width:230px;border-radius:16px;border:1px solid var(--line);flex:0 0 auto;box-shadow:0 16px 40px -20px #000}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.07);vertical-align:top}
+  th{color:#9aa0c0;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+  .flow{display:flex;flex-direction:column;gap:9px;margin-top:10px}
+  .step{display:flex;gap:11px;align-items:flex-start;font-size:13.5px;color:#cdd2e8}
+  .dot{width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,var(--v1),var(--v2));margin-top:6px;flex:0 0 9px}
+  .warn{border-left:3px solid #fbbf24;background:rgba(251,191,36,.07);padding:12px 14px;border-radius:10px;font-size:13px;color:#f5dfa8;margin-top:12px}
+  .cta{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 26px}
+  .cta a{text-decoration:none;font-weight:750;font-size:14px;padding:13px 20px;border-radius:14px;color:#fff;
+         background:linear-gradient(100deg,var(--v1),#5b7cff 55%,var(--v2));box-shadow:0 14px 34px -14px rgba(124,92,255,.9)}
+  .cta a.ghost{background:rgba(255,255,255,.06);border:1px solid var(--line);box-shadow:none;color:var(--txt)}
+  footer{color:#6c7089;font-size:12px;text-align:center;margin-top:34px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><rect x="4" y="10.5" width="16" height="10.5" rx="3"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg></div>
+    <div>
+      <h1>DocMind <span>Kyvora</span></h1>
+      <div class="sub">Uçtan uca şifreli · hesapsız · RAM-only sohbet — kurulum rehberi</div>
+    </div>
+  </header>
+
+  <div class="badges">
+    <span class="badge">AES-256-GCM</span>
+    <span class="badge">PBKDF2 120.000 tur</span>
+    <span class="badge">Sunucu mesajları göremez</span>
+    <span class="badge">92 KB APK</span>
+    <span class="badge">Android 5.0+</span>
+  </div>
+
+  <div class="cta">
+    <a href="apk/DocMind-Kyvora.apk" download>⬇ APK’yı indir</a>
+    <a class="ghost" href="README.md">README.md (teknik doküman)</a>
+  </div>
+
+  <div class="card">
+    <h2>Uygulama ekranları</h2>
+    <div class="shots">
+      <img src="screenshots/01-splash.png" alt="Açılış">
+      <img src="screenshots/02-home.png" alt="Ana ekran">
+      <img src="screenshots/04-code.png" alt="Oda kodu">
+      <img src="screenshots/06-room-host.png" alt="Oda">
+      <img src="screenshots/09-uyeler.png" alt="Üyeler">
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">1</span> Relay sunucusunu yayına al (~5 dk)</h2>
+    <p>Odaların birbirini bulması için küçük bir postacı gerekir. <b>Sunucu mesajları ve oda kodunu göremez</b>, sadece şifreli kutuları dağıtır.</p>
+    <ul>
+      <li><b>En kolay:</b> <code>server/</code> klasörünü GitHub’a koy → Render → New → Blueprint → <code>render.yaml</code> otomatik okunur.</li>
+      <li><b>Docker:</b> <code>docker build -t kyvora-relay . && docker run -d -p 8787:8787 kyvora-relay</code></li>
+      <li><b>VPS + HTTPS:</b> <code>caddy run --config Caddyfile</code> (otomatik wss)</li>
+    </ul>
+    <div class="warn">Sunucuya <b>disk/volume bağlama</b> — her şey RAM’de yaşamalı. Yeniden başlarsa odalar kapanır, bu tasarımın parçası.</div>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">2</span> APK’yı kur ve sunucuyu tanıt</h2>
+    <div class="flow">
+      <div class="step"><span class="dot"></span><div>APK’yı telefona at, “bilinmeyen kaynaklara izin ver” diyerek kur.</div></div>
+      <div class="step"><span class="dot"></span><div>Aç → <b>UYGULAMAYA GİR</b> → ilk açılışta <b>Sunucu ayarı</b> ekranı gelir.</div></div>
+      <div class="step"><span class="dot"></span><div>Adresi yaz: <code>https://kyvora-relay.onrender.com</code> veya <code>wss://kyvora.alanadim.com</code> veya yerel ağda <code>http://192.168.1.20:8787</code></div></div>
+      <div class="step"><span class="dot"></span><div>“Sunucu çalışıyor ✓” görürsen hazırsın. Arkadaşların da aynı adresi bir kez girer.</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Host devri nasıl işliyor</h2>
+    <table>
+      <tr><th>Durum</th><th>Sonuç</th></tr>
+      <tr><td>Odayı açan</td><td>Host olur (kalıcı, kapatana kadar)</td></tr>
+      <tr><td>Host çıkar / bağlantısı kopar</td><td>Katılım sırasına göre ilk kişi geçici host olur → 2., 3., 4. …</td></tr>
+      <tr><td>Host 1 dakika yanıt vermez</td><td>Hostluk sıradaki kişiye geçer; sessiz kalan sıranın sonuna düşer</td></tr>
+      <tr><td>Misafir “odayı kapat” derse</td><td>Reddedilir — odayı yalnızca host kapatabilir</td></tr>
+      <tr><td>Host odayı kapatır</td><td>Herkes çıkar, odanın RAM’deki tüm verisi silinir</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Gizlilik garantileri</h2>
+    <ul>
+      <li>Anahtar <b>24 karakterlik koddan</b> cihazda türetilir; sunucuya asla gitmez.</li>
+      <li>Sunucu oda kodunu görmez — sadece <code>roomId</code> türevini görür.</li>
+      <li>Kullanıcı adları da şifreli taşınır.</li>
+      <li>Sunucu hiçbir veriyi diske yazmaz, erişim logu tutmaz.</li>
+      <li>Uygulama mesaj geçmişini saklamaz; Android yedeklemesi kapalıdır.</li>
+      <li>Odada <b>güvenlik parmak izi</b>: herkes aynı kodu görürse araya giren yok.</li>
+    </ul>
+  </div>
+
+  <footer>
+    DocMind Kyvora · v1.0 · imzalı APK · kendi relay’inle çalışır<br>
+    Kod kaybetme riski: 24 haneli kod kaybolursa oda kurtarılamaz — bizde kopyası yok.
+  </footer>
+</div>
+</body>
+</html>

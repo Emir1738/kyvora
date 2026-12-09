@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Kyvora kimligi: olculen logo renkleri -->
+    <color name="kyvora_indigo">#FF5444E5</color>
+    <color name="kyvora_violet">#FF7A3BEE</color>
+    <color name="kyvora_bg">#FF0B0A14</color>
+    <color name="kyvora_icon_bg">#FF5B41E8</color>
+</resources>

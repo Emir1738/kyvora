@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="KyvoraTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#07070C</item>
+        <item name="android:colorBackground">#07070C</item>
+        <item name="android:statusBarColor">#07070C</item>
+        <item name="android:navigationBarColor">#0A0B12</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:textColorPrimary">#EEF0FF</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+</resources>

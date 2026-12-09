@@ -1,0 +1,21 @@
+!!brut.androlib.meta.MetaInfo
+apkFileName: base.apk
+compressionType: false
+doNotCompress:
+- resources.arsc
+- png
+- jpg
+isFrameworkApk: false
+sdkInfo:
+  minSdkVersion: '21'
+  targetSdkVersion: '34'
+usesFramework:
+  ids:
+  - 1
+  tag: null
+sharedLibrary: false
+sparseResources: false
+version: 2.11.1
+versionInfo:
+  versionCode: '1'
+  versionName: '1.0'

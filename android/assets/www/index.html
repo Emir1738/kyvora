@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#07070c">
+<title>DocMind Kyvora</title>
+<style>
+  :root{
+    --bg:#07070c; --bg2:#0c0d16; --card:rgba(255,255,255,.045); --line:rgba(255,255,255,.09);
+    --txt:#eef0ff; --dim:#8b8fa8; --v1:#7c5cff; --v2:#22d3ee; --ok:#34d399; --warn:#fbbf24; --bad:#f87171;
+    --radius:20px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0;overflow:hidden}
+  body{
+    background:
+      radial-gradient(900px 500px at 15% -10%, rgba(124,92,255,.28), transparent 60%),
+      radial-gradient(700px 450px at 110% 110%, rgba(34,211,238,.18), transparent 60%),
+      var(--bg);
+    color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    font-size:15px; -webkit-font-smoothing:antialiased;
+    overscroll-behavior:none;
+  }
+  #app{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden}
+  .screen{position:absolute;inset:0;display:none;flex-direction:column;padding:calc(env(safe-area-inset-top) + 18px) 20px calc(env(safe-area-inset-bottom) + 18px)}
+  .screen.active{display:flex;animation:fade .28s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+
+  /* ---------- brand ---------- */
+  .logo{width:76px;height:76px;border-radius:24px;display:grid;place-items:center;position:relative;
+    background:linear-gradient(145deg,rgba(124,92,255,.95),rgba(34,211,238,.85));
+    box-shadow:0 18px 50px -12px rgba(124,92,255,.75), inset 0 1px 0 rgba(255,255,255,.35);}
+  .logo svg{width:40px;height:40px}
+  .brand{font-weight:800;letter-spacing:-.5px}
+  .brand .doc{color:#fff}
+  .brand .kyv{background:linear-gradient(90deg,var(--v1),var(--v2));-webkit-background-clip:text;background-clip:text;color:transparent}
+
+  .center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px}
+  .muted{color:var(--dim);font-size:13.5px;line-height:1.55}
+  .tiny{font-size:11.5px;color:#6c7089;line-height:1.5}
+
+  /* ---------- buttons ---------- */
+  .btn{
+    width:100%;border:none;border-radius:16px;padding:16px 18px;font-size:15.5px;font-weight:700;
+    color:#fff;background:linear-gradient(100deg,var(--v1),#5b7cff 55%,var(--v2));cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:10px;
+    box-shadow:0 14px 34px -14px rgba(124,92,255,.85);transition:transform .12s ease,filter .12s ease;
+    font-family:inherit;
+  }
+  .btn:active{transform:scale(.985);filter:brightness(1.06)}
+  .btn.ghost{background:var(--card);border:1px solid var(--line);box-shadow:none;color:var(--txt)}
+  .btn.ghost:active{background:rgba(255,255,255,.09)}
+  .big-tile{
+    width:100%;border-radius:22px;padding:22px 20px;border:1px solid var(--line);
+    background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.025));
+    color:var(--txt);font-family:inherit;text-align:left;display:flex;gap:16px;align-items:center;cursor:pointer;
+    transition:transform .14s ease,border-color .14s ease,background .14s ease;
+  }
+  .big-tile:active{transform:scale(.985)}
+  .big-tile .ic{width:48px;height:48px;flex:0 0 48px;border-radius:15px;display:grid;place-items:center;background:rgba(124,92,255,.16);border:1px solid rgba(124,92,255,.3)}
+  .big-tile.alt .ic{background:rgba(34,211,238,.14);border-color:rgba(34,211,238,.3)}
+  .big-tile h3{margin:0 0 4px;font-size:16.5px;font-weight:750;letter-spacing:-.2px}
+  .big-tile p{margin:0;font-size:12.5px;color:var(--dim);line-height:1.45}
+  .icon{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+  /* ---------- inputs ---------- */
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:12px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:#9ba0bd;margin-bottom:8px}
+  input[type=text],textarea{
+    width:100%;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--txt);
+    border-radius:14px;padding:15px 16px;font-size:15.5px;font-family:inherit;outline:none;transition:border-color .15s,background .15s;
+  }
+  input[type=text]:focus{border-color:rgba(124,92,255,.75);background:rgba(124,92,255,.09)}
+  input.code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:1.4px;font-size:14px;text-transform:uppercase}
+
+  /* code display */
+  .codebox{
+    background:linear-gradient(160deg,rgba(124,92,255,.16),rgba(34,211,238,.08));
+    border:1px solid rgba(124,92,255,.35);border-radius:18px;padding:18px;text-align:center;
+  }
+  .codebox .code{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:17px;font-weight:700;letter-spacing:2px;
+    word-break:break-all;line-height:1.65;color:#fff;text-shadow:0 0 24px rgba(124,92,255,.6);
+  }
+
+  /* ---------- room ---------- */
+  #screenRoom{padding:0}
+  .roomhead{
+    padding:calc(env(safe-area-inset-top) + 12px) 14px 12px;display:flex;align-items:center;gap:12px;
+    border-bottom:1px solid var(--line);background:rgba(9,10,18,.86);backdrop-filter:blur(18px);z-index:5;
+  }
+  .rhbtn{width:38px;height:38px;flex:0 0 38px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);display:grid;place-items:center;cursor:pointer}
+  .rhbtn:active{background:rgba(255,255,255,.12)}
+  .rhtitle{flex:1;min-width:0}
+  .rhtitle h2{margin:0;font-size:15px;font-weight:750;letter-spacing:-.2px;display:flex;align-items:center;gap:6px}
+  .rhtitle p{margin:2px 0 0;font-size:11.5px;color:var(--dim);display:flex;align-items:center;gap:5px}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+  .dot.off{background:var(--warn);box-shadow:0 0 8px var(--warn)}
+
+  #msgs{flex:1;overflow-y:auto;padding:16px 14px 8px;display:flex;flex-direction:column;gap:9px;-webkit-overflow-scrolling:touch}
+  #msgs::-webkit-scrollbar{width:0}
+  .sysline{align-self:center;max-width:88%;text-align:center;font-size:11.5px;color:#6f7490;padding:5px 12px;border-radius:99px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.05)}
+  .bubble{max-width:82%;align-self:flex-start;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);
+    padding:9px 12px 7px;border-radius:16px 16px 16px 5px;animation:pop .18s ease;word-wrap:break-word;overflow-wrap:anywhere}
+  .bubble.mine{align-self:flex-end;background:linear-gradient(135deg,rgba(124,92,255,.9),rgba(91,124,255,.78));
+    border-color:rgba(124,92,255,.5);border-radius:16px 16px 5px 16px}
+  .bubble .who{font-size:11px;font-weight:750;margin-bottom:3px;display:flex;align-items:center;gap:4px}
+  .bubble .txt{font-size:14.5px;line-height:1.45;white-space:pre-wrap}
+  .bubble .meta{font-size:10px;color:rgba(255,255,255,.5);text-align:right;margin-top:3px}
+  .bubble img{max-width:100%;border-radius:11px;display:block;max-height:340px;object-fit:cover;background:rgba(0,0,0,.25)}
+  .enc{font-size:10px;opacity:.65;display:inline-flex;align-items:center;gap:3px}
+  .lockic{width:10px;height:10px;display:inline-block;vertical-align:-1px;opacity:.85}
+  .lockic.big{width:20px;height:20px;opacity:.9;color:#cfd4f5}
+  .crown{color:var(--warn);font-size:11px;letter-spacing:-1px}
+
+  .typebar{height:20px;padding:0 20px;font-size:11.5px;color:var(--v2);opacity:0;transition:opacity .2s}
+  .typebar.on{opacity:1}
+
+  .composer{padding:8px 10px calc(env(safe-area-inset-bottom) + 10px);display:flex;gap:8px;align-items:flex-end;
+    background:rgba(9,10,18,.9);backdrop-filter:blur(18px);border-top:1px solid var(--line)}
+  .composer .attach{width:44px;height:44px;flex:0 0 44px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.05);display:grid;place-items:center;cursor:pointer}
+  .composer .attach:active{background:rgba(255,255,255,.13)}
+  #msgInput{flex:1;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;color:var(--txt);
+    padding:12px 14px;font-size:15px;resize:none;max-height:110px;min-height:44px;font-family:inherit;outline:none;line-height:1.4}
+  #msgInput:focus{border-color:rgba(124,92,255,.6)}
+  .sendbtn{width:44px;height:44px;flex:0 0 44px;border-radius:14px;border:none;background:linear-gradient(135deg,var(--v1),var(--v2));display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 22px -10px rgba(124,92,255,.9)}
+  .sendbtn:active{filter:brightness(1.12)}
+
+  /* ---------- modal ---------- */
+  .modal{position:fixed;inset:0;z-index:50;display:none;align-items:flex-end;background:rgba(0,0,0,.6);backdrop-filter:blur(4px)}
+  .modal.on{display:flex;animation:fade .2s ease}
+  .sheet{width:100%;max-height:88%;overflow-y:auto;background:#111320;border-radius:24px 24px 0 0;border-top:1px solid var(--line);
+    padding:22px 20px calc(env(safe-area-inset-bottom) + 22px);animation:slide .25s cubic-bezier(.2,.8,.3,1)}
+  @keyframes slide{from{transform:translateY(100%)}to{transform:none}}
+  .sheet h3{margin:0 0 4px;font-size:18px;letter-spacing:-.3px}
+  .row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+  .row:last-child{border-bottom:none}
+  .avatar{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-weight:800;font-size:13.5px;flex:0 0 34px}
+  .pill{font-size:10px;font-weight:800;letter-spacing:.4px;padding:3px 7px;border-radius:6px;text-transform:uppercase}
+  .pill.host{background:rgba(251,191,36,.16);color:var(--warn);border:1px solid rgba(251,191,36,.3)}
+  .pill.me{background:rgba(52,211,153,.14);color:var(--ok);border:1px solid rgba(52,211,153,.3)}
+  .fp{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .fp span{width:34px;height:34px;border-radius:9px;background:rgba(255,255,255,.06);border:1px solid var(--line);display:grid;place-items:center;font-size:17px}
+
+  /* ---------- toast ---------- */
+  #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 78px);transform:translate(-50%,20px);z-index:99;
+    background:rgba(24,26,40,.97);border:1px solid var(--line);color:#fff;padding:11px 16px;border-radius:12px;font-size:13px;
+    opacity:0;pointer-events:none;transition:.24s;max-width:86%;text-align:center;box-shadow:0 16px 40px -12px #000}
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+
+  .spinner{width:22px;height:22px;border:2.5px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--ok);
+    background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.25);padding:5px 10px;border-radius:99px}
+  .scroll{overflow-y:auto;flex:1}
+  .gap8{height:8px}.gap16{height:16px}.gap24{height:24px}
+  .flexrow{display:flex;gap:10px}
+  a{color:var(--v2)}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ SPLASH ============ -->
+  <section class="screen active" id="screenSplash">
+    <div class="center">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="10.5" width="16" height="10.5" rx="3"/>
+          <path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/>
+          <circle cx="12" cy="15.6" r="1.4" fill="#fff" stroke="none"/>
+          <path d="M12 17v1.8"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand" style="font-size:31px"><span class="doc">DocMind</span> <span class="kyv">Kyvora</span></div>
+        <div class="muted" style="margin-top:7px;max-width:270px">Uçtan uca şifreli · hesapsız · <b style="color:#cdd1ea">RAM-only</b> iletişim</div>
+      </div>
+      <div class="badge">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg>
+        AES-256-GCM · Anahtar sadece cihazında
+      </div>
+    </div>
+    <div class="tiny" style="text-align:center;margin-bottom:14px">
+      Giriş yok. E-posta yok. Numara yok.<br>Sadece sen ve odan.
+    </div>
+    <button class="btn" id="btnEnter">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+      UYGULAMAYA GİR
+    </button>
+    <div class="gap8"></div>
+    <button class="btn ghost" id="btnSettingsFromSplash" style="padding:11px;font-size:13px">Sunucu ayarı</button>
+  </section>
+
+  <!-- ============ HOME ============ -->
+  <section class="screen" id="screenHome">
+    <div style="display:flex;align-items:center;gap:11px;margin-bottom:6px">
+      <div class="logo" style="width:44px;height:44px;border-radius:14px"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><rect x="4" y="10.5" width="16" height="10.5" rx="3"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg></div>
+      <div class="brand" style="font-size:19px"><span class="doc">DocMind</span> <span class="kyv">Kyvora</span></div>
+    </div>
+    <div class="center" style="justify-content:center;gap:14px">
+      <div style="width:100%">
+        <button class="big-tile" id="btnJoinTile">
+          <div class="ic"><svg class="icon" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg></div>
+          <div><h3>Odaya Gir</h3><p>Arkadaşının gönderdiği 24 haneli kodla mevcut odaya katıl</p></div>
+        </button>
+        <div class="gap16"></div>
+        <button class="big-tile alt" id="btnCreateTile">
+          <div class="ic"><svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg></div>
+          <div><h3>Odayı Aç</h3><p>Yeni bir RAM-only oda kur, kodunu paylaş, host sen ol</p></div>
+        </button>
+      </div>
+      <div class="tiny" style="margin-top:6px">Odalar yalnızca bellekte yaşar. Sunucu kapandığında veya sen odayı kapattığında hiçbir iz kalmaz.</div>
+    </div>
+    <button class="btn ghost" id="btnSettings" style="padding:12px;font-size:13px">Sunucu ayarı</button>
+  </section>
+
+  <!-- ============ CREATE ============ -->
+  <section class="screen" id="screenCreate">
+    <div class="flexrow" style="align-items:center;margin-bottom:18px">
+      <button class="rhbtn" data-back><svg class="icon" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="m15 18-6-6 6-6"/></svg></button>
+      <h2 style="margin:0;font-size:17px;letter-spacing:-.2px">Yeni Oda Aç</h2>
+    </div>
+    <div class="scroll">
+      <div class="center" style="justify-content:flex-start;align-items:stretch;text-align:left;gap:0">
+        <div id="createStep1">
+          <div class="field">
+            <label>Bir kullanıcı adı seç</label>
+            <input type="text" id="createName" placeholder="ör. kartal" maxlength="24" autocomplete="off" autocapitalize="none" spellcheck="false">
+          </div>
+          <div class="tiny" style="margin-bottom:18px">Kullanıcı adın odaya <b>şifreli</b> gider. Sunucu gerçek adını göremez.</div>
+          <button class="btn" id="btnDoCreate">ODAYI OLUŞTUR</button>
+          <div id="createErr" style="color:var(--bad);font-size:13px;margin-top:12px;display:none"></div>
+        </div>
+
+        <div id="createStep2" style="display:none">
+          <div class="badge" style="margin-bottom:14px">✓ Oda açıldı · host sensin</div>
+          <div class="codebox">
+            <div class="tiny" style="margin-bottom:10px;letter-spacing:.6px">ODA KODU — SADECE BİR KEZ GÖSTERİLİR</div>
+            <div class="code" id="newCode">····</div>
+          </div>
+          <div class="gap16"></div>
+          <div class="flexrow">
+            <button class="btn ghost" id="btnCopyCode" style="padding:13px;font-size:13.5px">Kopyala</button>
+            <button class="btn" id="btnShareCode" style="padding:13px;font-size:13.5px">Paylaş</button>
+          </div>
+          <div class="gap24"></div>
+          <div class="tiny">
+            <b style="color:#ffd38a">⚠ Bu kodu kaybetme.</b> Kod, odanın şifreleme anahtarının kaynağıdır — bizde bir kopyası yok, kurtarılamaz.
+            Arkadaşların bu kodu <b>Odaya Gir</b> ekranına yapıştırarak katılır.
+          </div>
+          <div class="gap16"></div>
+          <button class="btn" id="btnEnterRoom">ODAYA GİR</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ JOIN ============ -->
+  <section class="screen" id="screenJoin">
+    <div class="flexrow" style="align-items:center;margin-bottom:18px">
+      <button class="rhbtn" data-back><svg class="icon" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="m15 18-6-6 6-6"/></svg></button>
+      <h2 style="margin:0;font-size:17px;letter-spacing:-.2px">Odaya Gir</h2>
+    </div>
+    <div class="scroll">
+      <div class="center" style="justify-content:flex-start;align-items:stretch;text-align:left;gap:0">
+        <div class="field">
+          <label>Oda kodu</label>
+          <input type="text" id="joinCode" class="code" placeholder="24 HANELİ KOD" maxlength="32" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        </div>
+        <div class="field">
+          <label>Kullanıcı adın</label>
+          <input type="text" id="joinName" placeholder="ör. kuzey" maxlength="24" autocomplete="off" autocapitalize="none" spellcheck="false">
+        </div>
+        <div class="tiny" style="margin-bottom:18px">Kod yanlışsa odaya giremezsin — kodun tamamı aynı zamanda şifreleme anahtarını belirler.</div>
+        <button class="btn" id="btnDoJoin">ODAYA GİR</button>
+        <div id="joinErr" style="color:var(--bad);font-size:13px;margin-top:12px;display:none"></div>
+        <div class="gap24"></div>
+        <button class="btn ghost" id="btnPaste" style="padding:12px;font-size:13px">Panodan yapıştır</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ROOM ============ -->
+  <section class="screen" id="screenRoom">
+    <div class="roomhead">
+      <button class="rhbtn" id="btnRoomInfo"><svg class="icon" viewBox="0 0 24 24" style="width:19px;height:19px"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg></button>
+      <div class="rhtitle">
+        <h2>Kyvora Odası <span class="enc" id="lockMini"><svg class="lockic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8.5 11V7.5a3.5 3.5 0 0 1 7 0V11"/></svg></span></h2>
+        <p><span class="dot" id="connDot"></span><span id="roomSub">bağlanıyor…</span></p>
+      </div>
+      <button class="rhbtn" id="btnRoomMenu"><svg class="icon" viewBox="0 0 24 24" style="width:19px;height:19px"><circle cx="12" cy="5" r="1.4" fill="#fff" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="#fff" stroke="none"/><circle cx="12" cy="19" r="1.4" fill="#fff" stroke="none"/></svg></button>
+    </div>
+    <div id="msgs"></div>
+    <div class="typebar" id="typebar"></div>
+    <div class="composer">
+      <button class="attach" id="btnAttach"><svg class="icon" viewBox="0 0 24 24" style="width:20px;height:20px"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="m21 15-5-5L5 21"/></svg></button>
+      <textarea id="msgInput" rows="1" placeholder="Şifreli mesaj yaz…" spellcheck="false"></textarea>
+      <button class="sendbtn" id="btnSend"><svg class="icon" viewBox="0 0 24 24" style="width:20px;height:20px"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg></button>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" style="display:none">
+  </section>
+</div>
+
+<!-- ============ INFO SHEET ============ -->
+<div class="modal" id="sheetInfo">
+  <div class="sheet">
+    <h3>Oda Bilgisi</h3>
+    <div class="muted" style="margin-bottom:16px">Uçtan uca şifreli · RAM-only</div>
+    <div class="codebox" style="padding:14px">
+      <div class="tiny" style="margin-bottom:6px">ODA KODU</div>
+      <div class="code" id="infoCode" style="font-size:14px">··</div>
+    </div>
+    <div class="gap16"></div>
+    <div class="flexrow">
+      <button class="btn ghost" id="btnInfoCopy" style="padding:12px;font-size:13px">Kodu kopyala</button>
+      <button class="btn ghost" id="btnInfoShare" style="padding:12px;font-size:13px">Paylaş</button>
+    </div>
+    <div class="gap24"></div>
+    <div style="font-size:12px;font-weight:800;letter-spacing:.5px;color:#9ba0bd;text-transform:uppercase;margin-bottom:6px">Güvenlik parmak izi</div>
+    <div class="tiny" style="margin-bottom:8px">Herkes aynı parmak izini görüyorsa araya kimse girmemiş demektir.</div>
+    <div class="fp" id="infoFp"></div>
+    <div class="gap24"></div>
+    <div style="font-size:12px;font-weight:800;letter-spacing:.5px;color:#9ba0bd;text-transform:uppercase;margin-bottom:6px">Üyeler · host sırası</div>
+    <div id="infoMembers"></div>
+    <div class="gap24"></div>
+    <button class="btn ghost" id="btnLeave" style="color:var(--warn)">Odadan ayrıl</button>
+    <div class="gap8"></div>
+    <button class="btn ghost" id="btnCloseRoom" style="color:var(--bad)">Odayı kapat (herkes çıkar, veriler silinir)</button>
+  </div>
+</div>
+
+<!-- ============ SETTINGS SHEET ============ -->
+<div class="modal" id="sheetSettings">
+  <div class="sheet">
+    <h3>Sunucu Ayarı</h3>
+    <div class="muted" style="margin-bottom:16px">Odaların buluştuğu relay adresi. Sunucu mesajları okuyamaz.</div>
+    <div class="field">
+      <label>Relay adresi</label>
+      <input type="text" id="relayInput" placeholder="wss://ornek.sunucum.com veya http://192.168.1.5:8787" autocomplete="off" autocapitalize="none" spellcheck="false">
+    </div>
+    <div class="tiny" style="margin-bottom:16px">
+      https/wss önerilir. Yerel ağda <b>http://BILGISAYAR-IP:8787</b> de çalışır.<br>
+      Örnek: <b>wss://kyvora-sunucum.onrender.com</b> · <b>https://kyvora.alanadim.com</b>
+    </div>
+    <div class="flexrow">
+      <button class="btn ghost" id="btnRelayCancel" style="padding:12px;font-size:13px">Kapat</button>
+      <button class="btn" id="btnRelaySave" style="padding:12px;font-size:13px">Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ============================================================================
+   DocMind Kyvora — client
+   Tüm şifreleme cihazda. Sunucu yalnızca şifreli kutuları taşır.
+   ========================================================================== */
+'use strict';
+
+/* ---------------------------- sabitler ---------------------------------- */
+const DEFAULT_RELAY = "";     // build sırasında doldurulur
+const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+const $ = (id) => document.getElementById(id);
+
+const S = {                       // uygulama durumu (RAM)
+  relay: null,
+  code: null, roomId: null, memberId: null, name: null,
+  keys: null, hostId: null, hostReason: null, hostSince: 0,
+  members: [], ws: null, connected: false, myJoinSeq: 0,
+  typingTimer: null, reconnect: null, aimed: false, leaveCalled: false,
+  lastMsgAt: 0,
+};
+
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+  del(k) { try { localStorage.removeItem(k); } catch {} },
+};
+
+/* ---------------------------- yardımcılar -------------------------------- */
+function toast(msg, ms = 2400) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), ms);
+}
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
+}
+function b64(buf) {
+  const b = new Uint8Array(buf); let s = '';
+  for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+  return btoa(s);
+}
+function unb64(str) {
+  const s = atob(str); const b = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+  return b;
+}
+const b64url = (buf) => b64(buf).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+function rnd(n) { return crypto.getRandomValues(new Uint8Array(n)); }
+function newCode() {
+  const bytes = rnd(48); let out = '';
+  for (let i = 0; i < 24; i++) out += ALPHABET[bytes[i] % ALPHABET.length];
+  return out;
+}
+function fmtCode(c) { return (c || '').replace(/(.{4})(?=.)/g, '$1-'); }
+function fmtTime(ts) {
+  const d = new Date(ts);
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+function hue(str) { let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 360; return h; }
+function cleanCode(v) { return (v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+
+/* ------------------------- K R İ P T O G R A F İ -------------------------- */
+/* PBKDF2(code) -> 32 bayt anahtar malzemesi
+   HKDF ile 3 alt anahtar: mesaj / isim / kimlik
+   Sunucu sadece "kimlik" ile türetilmiş roomId'yi görür.                  */
+
+const ROOM_SALT = 'kyvora/v1/room-salt-2026';
+const ZERO = new Uint8Array(32);
+
+async function deriveAll(code) {
+  if (!crypto.subtle) throw new Error('Bu cihazda güvenli şifreleme (WebCrypto) yok.');
+  const ikm = await crypto.subtle.importKey('raw', enc.encode(ROOM_SALT + '|' + code), 'PBKDF2', false, ['deriveBits']);
+  const master = new Uint8Array(await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: enc.encode(ROOM_SALT), iterations: 120000, hash: 'SHA-256' }, ikm, 256));
+
+  const sub = async (info) => {
+    const k = await crypto.subtle.importKey('raw', master, 'HKDF', false, ['deriveBits']);
+    return crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: ZERO, info: enc.encode(info) }, k, 256);
+  };
+  const msgRaw = await sub('kyvora/msg/v1');
+  const nameRaw = await sub('kyvora/name/v1');
+  const idRaw = await sub('kyvora/roomid/v1');
+
+  const msgKey = await crypto.subtle.importKey('raw', msgRaw, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+  const nameKey = await crypto.subtle.importKey('raw', nameRaw, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+  const roomId = b64url(idRaw).slice(0, 32);
+  const fpBytes = new Uint8Array(await sub('kyvora/fingerprint/v1')).slice(0, 4);
+
+  return { msgKey, nameKey, roomId, fpBytes };
+}
+
+async function seal(key, text) {
+  const iv = rnd(12);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(text));
+  return { iv: b64(iv), ct: b64(ct) };
+}
+async function open(key, box) {
+  try {
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(box.iv) }, key, unb64(box.ct));
+    return dec.decode(pt);
+  } catch { return null; }
+}
+
+/* ---------------------------- ses / haptik ------------------------------- */
+function buzz(ms = 12) { try { navigator.vibrate && navigator.vibrate(ms); } catch {} }
+
+/* ---------------------------- relay adresi ------------------------------- */
+function defaultRelay() {
+  if (DEFAULT_RELAY && DEFAULT_RELAY.startsWith('http')) return DEFAULT_RELAY;
+  const o = location.origin;
+  if (o && o.startsWith('http')) return o;
+  return '';
+}
+function wsUrl() {
+  let r = S.relay || defaultRelay();
+  r = r.trim().replace(/\/+$/, '');
+  if (!r) throw new Error('Sunucu adresi tanımlı değil. Ayarlardan gir.');
+  if (r.startsWith('ws://') || r.startsWith('wss://')) return r;
+  if (r.startsWith('https://')) return 'wss://' + r.slice(8);
+  if (r.startsWith('http://')) return 'ws://' + r.slice(7);
+  return 'wss://' + r;
+}
+
+/* ---------------------------- EKRAN: splash ------------------------------ */
+$('btnEnter').onclick = () => {
+  buzz(14); showScreen('screenHome');
+  if (!S.relay) {
+    setTimeout(() => {
+      openSettings();
+      toast('İlk kurulum: relay sunucu adresini gir', 3600);
+    }, 420);
+  }
+};
+$('btnSettingsFromSplash').onclick = openSettings;
+$('btnSettings').onclick = openSettings;
+
+function openSettings() {
+  $('relayInput').value = S.relay || defaultRelay();
+  $('sheetSettings').classList.add('on');
+}
+$('btnRelayCancel').onclick = () => $('sheetSettings').classList.remove('on');
+$('btnRelaySave').onclick = async () => {
+  const v = $('relayInput').value.trim();
+  if (!v) { toast('Adres boş olamaz'); return; }
+  S.relay = v; store.set('kyvora_relay', v);
+  $('sheetSettings').classList.remove('on');
+  const url = v.startsWith('http') ? v.replace(/^http/, 'ws') : v;
+  toast('Sunucu test ediliyor…', 1600);
+  try {
+    const ws = await wsOpen();
+    ws.close();
+    toast('Sunucu çalışıyor ✓');
+  } catch (e) {
+    toast('Sunucuya ulaşılamadı — adresi kontrol et', 3200);
+  }
+};
+
+document.querySelectorAll('[data-back]').forEach((b) => {
+  b.onclick = () => { buzz(8); showScreen('screenHome'); };
+});
+
+/* ---------------------------- ODA AÇMA ---------------------------------- */
+$('btnCreateTile').onclick = () => {
+  buzz(12);
+  $('createStep1').style.display = '';
+  $('createStep2').style.display = 'none';
+  $('createErr').style.display = 'none';
+  $('createName').value = store.get('kyvora_lastname', '');
+  showScreen('screenCreate');
+  setTimeout(() => $('createName').focus(), 250);
+};
+
+$('btnDoCreate').onclick = async () => {
+  const name = $('createName').value.trim();
+  if (name.length < 2) return err('createErr', 'En az 2 karakterlik bir kullanıcı adı seç.');
+  S.relay = S.relay || store.get('kyvora_relay', '') || defaultRelay();
+  if (!S.relay && !defaultRelay()) { openSettings(); return err('createErr', 'Önce sunucu adresini ayarla.'); }
+
+  const btn = $('btnDoCreate');
+  btn.innerHTML = '<div class="spinner"></div>'; btn.disabled = true;
+  try {
+    store.set('kyvora_lastname', name);
+    S.name = name;
+    S.code = newCode();
+    const k = await deriveAll(S.code);
+    S.keys = k; S.roomId = k.roomId;
+
+    await connectAndCreate();
+
+    $('newCode').textContent = fmtCode(S.code);
+    $('createStep1').style.display = 'none';
+    $('createStep2').style.display = '';
+    buzz([16, 40, 16]);
+  } catch (e) {
+    err('createErr', e.message || 'Oda açılamadı.');
+  } finally {
+    btn.innerHTML = 'ODAYI OLUŞTUR'; btn.disabled = false;
+  }
+};
+
+function err(id, msg) {
+  const el = $(id); el.textContent = msg; el.style.display = 'block';
+  toast(msg);
+}
+
+$('btnCopyCode').onclick = async () => {
+  try { await navigator.clipboard.writeText(S.code); toast('Kod kopyalandı'); }
+  catch { toast('Kopyalanamadı, elle seç: ' + fmtCode(S.code)); }
+};
+$('btnShareCode').onclick = () => shareCode(S.code);
+$('btnInfoCopy').onclick = $('btnCopyCode').onclick;
+$('btnInfoShare').onclick = () => shareCode(S.code);
+
+async function shareCode(code) {
+  const text = `DocMind Kyvora odama katıl 🔒\n\nOda kodu:\n${fmtCode(code)}\n\nUygulamada "Odaya Gir" → kodu yaz.`;
+  try {
+    if (navigator.share) { await navigator.share({ title: 'Kyvora Oda Kodu', text }); return; }
+  } catch {}
+  try { await navigator.clipboard.writeText(code); toast('Kod kopyalandı — arkadaşına gönder'); }
+  catch { toast('Kopyalanamadı'); }
+}
+
+$('btnEnterRoom').onclick = () => { openRoom(); };
+
+/* ---------------------------- ODAYA GİRME ------------------------------- */
+$('btnJoinTile').onclick = () => {
+  buzz(12);
+  $('joinErr').style.display = 'none';
+  $('joinName').value = store.get('kyvora_lastname', '');
+  showScreen('screenJoin');
+};
+$('btnPaste').onclick = async () => {
+  try { const t = await navigator.clipboard.readText(); if (t) { $('joinCode').value = cleanCode(t); toast('Yapıştırıldı'); } }
+  catch { toast('Pano okunamadı'); }
+};
+
+$('btnDoJoin').onclick = async () => {
+  const code = cleanCode($('joinCode').value);
+  const name = $('joinName').value.trim();
+  if (code.length !== 24) return err('joinErr', 'Kod 24 karakter olmalı. Kontrol et.');
+  if (name.length < 2) return err('joinErr', 'En az 2 karakterlik kullanıcı adı gir.');
+  S.relay = S.relay || store.get('kyvora_relay', '') || defaultRelay();
+  if (!S.relay && !defaultRelay()) { openSettings(); return err('joinErr', 'Önce sunucu adresini ayarla.'); }
+
+  const btn = $('btnDoJoin');
+  btn.innerHTML = '<div class="spinner"></div>'; btn.disabled = true;
+  try {
+    store.set('kyvora_lastname', name);
+    S.name = name; S.code = code;
+    const k = await deriveAll(code);
+    S.keys = k; S.roomId = k.roomId;
+    await connectAndJoin();
+    openRoom();
+  } catch (e) {
+    err('joinErr', e.message || 'Odaya girilemedi.');
+  } finally {
+    btn.innerHTML = 'ODAYA GİR'; btn.disabled = false;
+  }
+};
+
+/* ---------------------------- WEBSOCKET --------------------------------- */
+let pendingResolve = null, pendingReject = null;
+
+function wsOpen() {
+  return new Promise((resolve, reject) => {
+    let url;
+    try { url = wsUrl(); } catch (e) { return reject(e); }
+    let ws;
+    try { ws = new WebSocket(url); } catch (e) { return reject(new Error('Sunucuya bağlanılamadı.')); }
+    const t = setTimeout(() => { try { ws.close(); } catch {} reject(new Error('Sunucu yanıt vermedi (zaman aşımı).')); }, 9000);
+    ws.onopen = () => { clearTimeout(t); resolve(ws); };
+    ws.onerror = () => { clearTimeout(t); reject(new Error('Sunucuya ulaşılamadı. Adresi kontrol et.')); };
+  });
+}
+
+async function loadName() { return S.keys ? seal(S.keys.nameKey, S.name) : null; }
+
+async function connectAndCreate() {
+  const ws = await wsOpen();
+  const sealed = await loadName();
+  S.ws = ws; wireSocket(ws);
+  const res = await request(ws, { t: 'create', room: S.roomId, name: sealed }, 'created');
+  await adoptSession(res);
+  return res;
+}
+
+async function connectAndJoin() {
+  const ws = await wsOpen();
+  const sealed = await loadName();
+  S.ws = ws; wireSocket(ws);
+  const res = await request(ws, { t: 'join', room: S.roomId, name: sealed }, 'joined');
+  await adoptSession(res);
+  return res;
+}
+
+/** Sunucunun verdigi oturum bilgilerini uygula (memberId, host, uyeler). */
+async function adoptSession(res) {
+  if (res && res.memberId) S.memberId = res.memberId;
+  if (res && res.joinSeq) S.myJoinSeq = res.joinSeq;
+  if (res && res.hostId !== undefined) S.hostId = res.hostId;
+  if (res && res.members) await applyMembers({ members: res.members, hostId: res.hostId });
+  setConn(true);
+}
+
+function request(ws, msg, expect) {
+  return new Promise((resolve, reject) => {
+    const to = setTimeout(() => reject(new Error('Oda yanıt vermedi.')), 10000);
+    const onMsg = (ev) => {
+      let m; try { m = JSON.parse(ev.data); } catch { return; }
+      if (m.t === expect) { cleanup(); resolve(m); }
+      else if (m.t === 'error') {
+        cleanup();
+        const map = {
+          noroom: 'Oda bulunamadı veya kapatılmış.',
+          exists: 'Bu oda zaten açık.',
+          bad_room: 'Geçersiz oda.',
+          full: 'Oda dolu.',
+          busy: 'Sunucu dolu, sonra dene.',
+        };
+        reject(new Error(map[m.code] || m.msg || 'Sunucu hatası.'));
+      }
+    };
+    const cleanup = () => { clearTimeout(to); ws.removeEventListener('message', onMsg); };
+    ws.addEventListener('message', onMsg);
+    ws.send(JSON.stringify(msg));
+  });
+}
+
+function wireSocket(ws) {
+  ws.onmessage = (ev) => {
+    let m; try { m = JSON.parse(ev.data); } catch { return; }
+    handleServer(m);
+  };
+  ws.onclose = () => {
+    S.connected = false; setConn(false);
+    if (S.leaveCalled) return;
+    if (!$('screenRoom').classList.contains('active')) return;
+    toast('Bağlantı koptu, yeniden bağlanılıyor…');
+    scheduleReconnect();
+  };
+}
+
+function scheduleReconnect() {
+  clearTimeout(S.reconnect);
+  S.reconnect = setTimeout(async () => {
+    if (!$('screenRoom').classList.contains('active') || S.leaveCalled) return;
+    try {
+      const ws = await wsOpen();
+      S.ws = ws; wireSocket(ws);
+      const sealed = await loadName();
+      const res = await request(ws, { t: 'join', room: S.roomId, memberId: S.memberId, name: sealed }, 'joined');
+      await adoptSession(res);
+      setConn(true);
+      toast('Yeniden bağlandı');
+    } catch { scheduleReconnect(); }
+  }, 2200);
+}
+
+/* ---------------------------- sunucu olayları --------------------------- */
+async function handleServer(m) {
+  switch (m.t) {
+    case 'members': {
+      applyMembers(m);
+      break;
+    }
+    case 'host': {
+      const prevHost = S.hostId;
+      S.hostId = m.hostId; S.hostReason = m.reason; S.hostSince = m.ts || Date.now();
+      updateRoomSub(); renderMembersSheet();
+      if (m.hostId === S.memberId && prevHost !== S.memberId) {
+        buzz([20, 50, 20]);
+        const why = m.reason === 'timeout' ? 'Host yanıt vermedi' :
+                    m.reason === 'disconnect' ? 'Host ayrıldı' : 'Hostluk devredildi';
+        addSys(`${why} — geçici host artık sensin.`);
+      } else if (m.hostId && m.hostId !== S.memberId) {
+        const nm = nameOf(m.hostId);
+        addSys(`Yeni host: ${nm}`);
+      }
+      break;
+    }
+    case 'msg': {
+      if (m.mine && m.from === S.memberId) { /* kendi mesajımızı zaten ekledik */ }
+      await renderIncoming(m);
+      break;
+    }
+    case 'typing': {
+      if (m.from === S.memberId) break;
+      showTyping(m.from, m.on);
+      break;
+    }
+    case 'sys': {
+      if (m.kind === 'join') addSys(`${nameOf(m.memberId)} odaya katıldı`);
+      else if (m.kind === 'left') addSys(`${nameOf(m.memberId)} odadan ayrıldı`);
+      else if (m.kind === 'offline') addSys(`${nameOf(m.memberId)} bağlantısı koptu`);
+      break;
+    }
+    case 'closed': {
+      hardClose(m.msg || 'Oda kapatıldı.');
+      break;
+    }
+    case 'pong': break;
+    case 'act_ok': break;
+    case 'error': toast(m.msg || 'Sunucu hatası'); break;
+  }
+}
+
+let nameCache = new Map();
+function nameOf(id) {
+  if (id === S.memberId) return 'sen';
+  return nameCache.get(id) || '—';
+}
+
+async function applyMembers(m) {
+  S.members = m.members || [];
+  if (!S.memberId) S.memberId = m.memberId || S.memberId;
+  if (m.hostId !== undefined) S.hostId = m.hostId;
+  // isimleri çöz
+  for (const mem of S.members) {
+    if (nameCache.has(mem.id)) continue;
+    if (mem.id === S.memberId) { nameCache.set(mem.id, S.name); continue; }
+    const nm = mem.name ? await open(S.keys.nameKey, mem.name) : null;
+    nameCache.set(mem.id, nm || 'gizli-' + mem.id.slice(0, 3));
+  }
+  updateRoomSub(); renderMembersSheet();
+}
+
+function setConn(on) {
+  S.connected = on;
+  $('connDot').classList.toggle('off', !on);
+  updateRoomSub();
+}
+
+function updateRoomSub() {
+  const n = S.members.filter((x) => x.connected).length;
+  const isHost = S.hostId === S.memberId;
+  const hostName = isHost ? 'sen' : nameOf(S.hostId);
+  const crown = isHost ? 'host: sen' : `host: ${hostName}`;
+  $('roomSub').textContent = `${n} kişi · ${crown}${S.connected ? '' : ' · bağlanıyor'}`;
+}
+
+/* ---------------------------- ODA EKRANI -------------------------------- */
+async function openRoom() {
+  $('msgs').innerHTML = '';
+  nameCache = new Map([[S.memberId, S.name]]);
+  showScreen('screenRoom');
+  setConn(true);
+  updateRoomSub();
+  addSys('Uçtan uca şifreli oda açıldı — mesajlar yalnızca bu cihazlarda çözülür.');
+  if (S.hostId === S.memberId || !S.hostId) addSys('Host sensin — oda sen kapatana kadar açık kalır.');
+  startHostHeartbeat();
+  setTimeout(() => scrollDown(), 120);
+}
+
+function addSys(text) {
+  const d = document.createElement('div');
+  d.className = 'sysline'; d.textContent = text;
+  $('msgs').appendChild(d); scrollDown();
+}
+
+function scrollDown() {
+  const el = $('msgs'); el.scrollTop = el.scrollHeight;
+}
+
+function bubbleEl({ mine, name, id, ts }) {
+  const d = document.createElement('div');
+  d.className = 'bubble' + (mine ? ' mine' : '');
+  if (!mine) {
+    const who = document.createElement('div');
+    who.className = 'who';
+    const h = hue(id || name || '');
+    who.style.color = `hsl(${h} 85% 72%)`;
+    who.innerHTML = escapeHtml(name) + (id === S.hostId ? ' <span class="crown">★</span>' : '');
+    d.appendChild(who);
+  }
+  return d;
+}
+function metaEl(ts) {
+  const m = document.createElement('div');
+  m.className = 'meta';
+  m.innerHTML = `<span class="enc"><svg class="lockic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8.5 11V7.5a3.5 3.5 0 0 1 7 0V11"/></svg></span> ${fmtTime(ts || Date.now())}`;
+  return m;
+}
+
+async function renderIncoming(m) {
+  if (m.from === S.memberId) return;          // kendi mesajım (sunucu yankısı)
+  let body = null;
+  try { body = await open(S.keys.msgKey, m.payload); } catch {}
+  if (body === null) { addSys('Bir mesaj çözülemedi (anahtar uyuşmuyor).'); return; }
+  const d = bubbleEl({ mine: false, name: nameOf(m.from), id: m.from, ts: m.ts });
+  appendBody(d, body, m.ts);
+  $('msgs').appendChild(d); scrollDown(); buzz(8);
+}
+
+function appendBody(bubble, body, ts) {
+  let obj = null;
+  try { obj = JSON.parse(body); } catch {}
+  if (obj && obj.k === 'img') {
+    const img = document.createElement('img');
+    img.src = 'data:image/jpeg;base64,' + obj.d;
+    img.alt = 'fotoğraf';
+    img.onclick = () => viewImage(img.src);
+    bubble.appendChild(img);
+    if (obj.c) {
+      const t = document.createElement('div'); t.className = 'txt'; t.style.marginTop = '6px';
+      t.textContent = obj.c; bubble.appendChild(t);
+    }
+  } else {
+    const t = document.createElement('div');
+    t.className = 'txt'; t.textContent = obj && obj.k === 'txt' ? obj.d : body;
+    bubble.appendChild(t);
+  }
+  bubble.appendChild(metaEl(ts));
+}
+
+function viewImage(src) {
+  const w = document.createElement('div');
+  w.style.cssText = 'position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.94);display:grid;place-items:center;padding:16px';
+  const i = document.createElement('img');
+  i.src = src; i.style.cssText = 'max-width:100%;max-height:100%;border-radius:12px';
+  w.appendChild(i);
+  w.onclick = () => w.remove();
+  document.body.appendChild(w);
+}
+
+/* ---------------------------- mesaj gönderme ---------------------------- */
+async function sendText() {
+  const ta = $('msgInput');
+  const v = ta.value.trim();
+  if (!v || !S.connected) return;
+  ta.value = ''; ta.style.height = 'auto';
+  const body = JSON.stringify({ k: 'txt', d: v });
+  await deliver(body);
+}
+
+async function deliver(bodyStr) {
+  const payload = await seal(S.keys.msgKey, bodyStr);
+  S.ws.send(JSON.stringify({ t: 'msg', payload }));
+  S.lastMsgAt = Date.now();
+  let obj = null; try { obj = JSON.parse(bodyStr); } catch {}
+  const d = bubbleEl({ mine: true, ts: Date.now() });
+  appendBody(d, bodyStr, Date.now());
+  $('msgs').appendChild(d); scrollDown(); buzz(10);
+  pushAct();
+}
+
+$('btnSend').onclick = sendText;
+$('msgInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendText(); }
+});
+$('msgInput').addEventListener('input', function () {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 110) + 'px';
+  sendTyping(true);
+});
+
+let typingSent = false, typingOffT = null;
+function sendTyping(on) {
+  if (!S.connected) return;
+  if (on && !typingSent) { typingSent = true; S.ws.send(JSON.stringify({ t: 'typing', on: true })); }
+  clearTimeout(typingOffT);
+  typingOffT = setTimeout(() => {
+    if (typingSent) { typingSent = false; try { S.ws.send(JSON.stringify({ t: 'typing', on: false })); } catch {} }
+  }, 2200);
+}
+function showTyping(id, on) {
+  const bar = $('typebar');
+  if (on) { bar.textContent = nameOf(id) + ' yazıyor…'; bar.classList.add('on'); }
+  else bar.classList.remove('on');
+}
+
+/* ---------------------------- fotoğraf ---------------------------------- */
+$('btnAttach').onclick = () => $('fileInput').click();
+$('fileInput').addEventListener('change', async (e) => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  toast('Fotoğraf şifreleniyor…');
+  try {
+    const b64img = await shrink(f);
+    const body = JSON.stringify({ k: 'img', d: b64img });
+    if (body.length > 5_000_000) throw new Error('Fotoğraf çok büyük.');
+    await deliver(body);
+  } catch (er) { toast(er.message || 'Fotoğraf gönderilemedi'); }
+});
+
+function shrink(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const MAX = 1280;
+      let { width: w, height: h } = img;
+      const s = Math.min(1, MAX / Math.max(w, h));
+      w = Math.round(w * s); h = Math.round(h * s);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      const data = c.toDataURL('image/jpeg', 0.72).split(',')[1];
+      resolve(data);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Fotoğraf okunamadı')); };
+    img.src = url;
+  });
+}
+
+/* ---------------------------- host heartbeat ---------------------------- */
+/* Host ise 20 sn'de bir "hayattayım" sinyali gönder. 60 sn sessizlik olursa
+   sunucu hostluğu sıradaki üyeye devreder.                                */
+let hbTimer = null;
+function startHostHeartbeat() {
+  clearInterval(hbTimer);
+  hbTimer = setInterval(pushAct, 20000);
+}
+function pushAct() {
+  if (S.ws && S.connected && S.ws.readyState === 1) {
+    try { S.ws.send(JSON.stringify({ t: 'act' })); } catch {}
+  }
+}
+
+/* ---------------------------- ODA BİLGİSİ ------------------------------- */
+$('btnRoomInfo').onclick = () => { renderMembersSheet(); $('sheetInfo').classList.add('on'); };
+$('btnRoomMenu').onclick = () => { renderMembersSheet(); $('sheetInfo').classList.add('on'); };
+$('sheetInfo').onclick = (e) => { if (e.target === $('sheetInfo')) $('sheetInfo').classList.remove('on'); };
+
+function renderMembersSheet() {
+  $('infoCode').textContent = fmtCode(S.code || '');
+  const fp = S.keys && S.keys.fpBytes ? S.keys.fpBytes : new Uint8Array([0, 0, 0, 0]);
+  const box = $('infoFp'); box.innerHTML = '';
+  for (let i = 0; i < 4; i++) {
+    const sp = document.createElement('span');
+    const hh = (fp[i] * 7 + i * 53) % 360;
+    sp.style.background = `hsl(${hh} 78% 26%)`;
+    sp.style.borderColor = `hsl(${hh} 85% 48%)`;
+    sp.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">'
+      + (fp[i] % 2 ? '<path d="M20 6 9 17l-5-5"/>' : '<circle cx="12" cy="12" r="6"/>') + '</svg>';
+    sp.style.color = `hsl(${hh} 90% 78%)`;
+    box.appendChild(sp);
+  }
+  const hex = [...fp].map((b) => b.toString(16).padStart(2, '0').toUpperCase()).join('');
+  const s2 = document.createElement('span');
+  s2.style.width = 'auto'; s2.style.padding = '0 10px'; s2.style.fontSize = '12px';
+  s2.style.fontFamily = 'ui-monospace,monospace'; s2.style.letterSpacing = '1px';
+  s2.textContent = hex; box.appendChild(s2);
+
+  const isHost = S.hostId === S.memberId;
+  const cb = $('btnCloseRoom');
+  cb.textContent = isHost ? 'Odayı kapat (herkes çıkar, veriler silinir)'
+                          : 'Odayı kapat · sadece host yapabilir';
+  cb.style.opacity = isHost ? '1' : '.45';
+
+  const list = $('infoMembers'); list.innerHTML = '';
+  const sorted = [...S.members].sort((a, b) => a.joinSeq - b.joinSeq);
+  sorted.forEach((mem, i) => {
+    const row = document.createElement('div'); row.className = 'row';
+    const av = document.createElement('div'); av.className = 'avatar';
+    const h = hue(mem.id);
+    av.style.background = `hsl(${h} 70% 22%)`; av.style.color = `hsl(${h} 90% 78%)`;
+    av.textContent = (nameCache.get(mem.id) || '?').slice(0, 1).toUpperCase();
+    const mid = document.createElement('div');
+    mid.style.flex = '1'; mid.style.minWidth = '0';
+    mid.innerHTML = `<div style="font-weight:650;font-size:14px">${escapeHtml(nameCache.get(mem.id) || '…')}</div>
+      <div style="font-size:11px;color:var(--dim)">sıra ${i + 1}${mem.connected ? '' : ' · çevrimdışı'}</div>`;
+    row.appendChild(av); row.appendChild(mid);
+    if (mem.id === S.memberId) { const p = document.createElement('span'); p.className = 'pill me'; p.textContent = 'sen'; row.appendChild(p); }
+    if (mem.id === S.hostId) { const p = document.createElement('span'); p.className = 'pill host'; p.textContent = '★ host'; row.appendChild(p); }
+    list.appendChild(row);
+  });
+}
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+/* ---------------------------- çıkış / kapanış --------------------------- */
+$('btnLeave').onclick = async () => {
+  $('sheetInfo').classList.remove('on');
+  S.leaveCalled = true;
+  try { S.ws.send(JSON.stringify({ t: 'leave' })); } catch {}
+  try { S.ws.close(); } catch {}
+  clearInterval(hbTimer); clearTimeout(S.reconnect);
+  resetToHome('Odadan ayrıldın. Senin kopyandaki mesajlar silindi.');
+};
+
+$('btnCloseRoom').onclick = async () => {
+  if (S.hostId !== S.memberId) {
+    toast('Odayı yalnızca host kapatabilir. Çıkmak için "Odadan ayrıl".', 3000);
+    return;
+  }
+  if (!confirm('Odayı kapatırsan odadaki herkes çıkar ve tüm mesajlar RAM’den silinir. Onaylıyor musun?')) return;
+  $('sheetInfo').classList.remove('on');
+  S.leaveCalled = true;
+  try { S.ws.send(JSON.stringify({ t: 'close' })); } catch {}
+  try { S.ws.close(); } catch {}
+  clearInterval(hbTimer); clearTimeout(S.reconnect);
+  resetToHome('Oda kapatıldı. Tüm veriler silindi.');
+};
+
+function hardClose(msg) {
+  $('msgs').innerHTML = '';
+  addSys(msg);
+  toast(msg, 3200);
+  clearInterval(hbTimer); clearTimeout(S.reconnect); clearTimeout(S.typingTimer);
+  S.leaveCalled = true;
+  setTimeout(() => {
+    resetToHome(msg);
+  }, 1600);
+}
+
+function resetToHome(msg) {
+  S.ws = null; S.memberId = null; S.keys = null; S.code = null; S.roomId = null;
+  S.members = []; S.hostId = null; S.connected = false; S.leaveCalled = false;
+  nameCache = new Map();
+  $('msgs').innerHTML = '';
+  $('typebar').classList.remove('on');
+  showScreen('screenHome');
+  if (msg) toast(msg, 3000);
+  try { store.del('kyvora_session'); } catch {}
+}
+
+/* ---------------------------- başlangıç --------------------------------- */
+(function boot() {
+  S.relay = store.get('kyvora_relay', '') || '';
+  if (!S.relay) S.relay = defaultRelay();
+  if (!crypto.subtle) {
+    setTimeout(() => toast('Uyarı: bu ortamda WebCrypto yok, şifreleme çalışmayabilir.', 5000), 800);
+  }
+  // uygulama arka plana giderse host heartbeat devam etsin diye görünürlük takibi
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      pushAct();
+      if (S.connected && S.ws && S.ws.readyState !== 1 && !S.leaveCalled) scheduleReconnect();
+    }
+  });
+  // Android geri tuşu → '1' = JS halletti, '2' = uygulamadan çık
+  window.kBack = function () {
+    if ($('sheetInfo').classList.contains('on')) { $('sheetInfo').classList.remove('on'); return '1'; }
+    if ($('sheetSettings').classList.contains('on')) { $('sheetSettings').classList.remove('on'); return '1'; }
+    if ($('screenRoom').classList.contains('active')) {
+      if (S.hostId === S.memberId) toast('Oda hâlâ açık. Çıkmak için menüden "Odadan ayrıl".');
+      return '1';
+    }
+    if ($('screenCreate').classList.contains('active') || $('screenJoin').classList.contains('active')) {
+      showScreen('screenHome'); return '1';
+    }
+    return '2';   // ana ekranda → arka plana al
+  };
+  window.addEventListener('popstate', () => { try { window.KyvoraNative && window.KyvoraNative.platform && window.KyvoraNative.platform(); } catch (e) {} });
+  // yerel titresim varsa onu kullan
+  if (window.KyvoraNative && window.KyvoraNative.vibrate) {
+    const nv = window.KyvoraNative;
+    window.buzzOrig = buzz;
+  }
+})();
+</script>
+</body>
+</html>

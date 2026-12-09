@@ -1,0 +1,480 @@
+package com.docmind.kyvora;
+
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.media.AudioManager;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+
+/**
+ * DocMind Kyvora — single activity shell.
+ *
+ * The whole UI and all cryptography (WebCrypto: PBKDF2 / HKDF / AES-256-GCM)
+ * run inside the WebView. The shell only supplies:
+ *   - a secure https origin (https://appassets.kyvora/) so that WebCrypto is
+ *     always available (file:// origins are blocked by several engines),
+ *   - an image picker for encrypted photo sharing,
+ *   - vibration, and hardware back-button handling.
+ *
+ * Nothing is ever written to disk by this app.
+ */
+public class MainActivity extends Activity {
+
+    private static final String ORIGIN = "https://appassets.kyvora/";
+    private static final int REQ_PICK = 1001;
+
+    private WebView web;
+    private ValueCallback<Uri[]> pendingPick;
+
+    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
+    private int audioMode = AudioManager.MODE_NORMAL;
+    private final android.os.Handler pump = new android.os.Handler(android.os.Looper.getMainLooper());
+    private boolean pumping = false;
+    private final Runnable pumpTask = new Runnable() {
+        public void run() {
+            if (!pumping) return;
+            if (web != null) {
+                try { web.evaluateJavascript("try{window.__kyvCallPump&&window.__kyvCallPump();}catch(e){}", null); }
+                catch (Exception ignored) {}
+            }
+            pump.postDelayed(this, 1500);
+        }
+    };
+
+    /** Arama boyunca JS motorunu disaridan durt: arka planda zamanlayicilar kisilsa da ses aksin. */
+    private void startPump() {
+        if (pumping) return;
+        pumping = true;
+        pump.postDelayed(pumpTask, 1500);
+    }
+
+    private void stopPump() {
+        pumping = false;
+        try { pump.removeCallbacks(pumpTask); } catch (Exception ignored) {}
+    }
+    private String callLabel = "Kyvora";
+    private AudioManager.OnAudioFocusChangeListener focusListener;
+    private Object focusReq;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        // Android 13+: arama bildirimi gorunsun diye bildirim izni
+        try {
+            if (Build.VERSION.SDK_INT >= 33
+                    && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                       != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 90);
+            }
+        } catch (Exception ignored) {}
+
+        Window w = getWindow();
+        w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        w.setStatusBarColor(Color.parseColor("#0B0A14"));
+        w.setNavigationBarColor(Color.parseColor("#0B0A14"));
+        if (Build.VERSION.SDK_INT >= 29) {
+            w.setStatusBarContrastEnforced(false);
+            w.setNavigationBarContrastEnforced(false);
+        }
+
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(Color.parseColor("#0B0A14"));
+
+        web = new WebView(this);
+        web.setBackgroundColor(Color.parseColor("#0B0A14"));
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        web.setVerticalScrollBarEnabled(false);
+        web.setHorizontalScrollBarEnabled(false);
+
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(false);
+        s.setAllowFileAccess(true);
+        s.setAllowContentAccess(true);
+        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        s.setSupportZoom(false);
+        s.setBuiltInZoomControls(false);
+        s.setDisplayZoomControls(false);
+        s.setUseWideViewPort(true);
+        s.setLoadWithOverviewMode(false);
+        s.setTextZoom(100);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setJavaScriptCanOpenWindowsAutomatically(false);
+        if (Build.VERSION.SDK_INT >= 26) s.setSafeBrowsingEnabled(false);
+        if (Build.VERSION.SDK_INT >= 21) s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+        if (Build.VERSION.SDK_INT >= 19) {
+            ApplicationInfo ai = getApplicationInfo();
+            if ((ai.flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+                WebView.setWebContentsDebuggingEnabled(true);
+            }
+        }
+
+        // arama sirasinda ekran kapanmasin
+        try { getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); } catch (Exception ignored) {}
+
+        web.addJavascriptInterface(new Bridge(), "KyvoraNative");
+
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
+                Uri u = req.getUrl();
+                if (u == null) return null;
+                String url = u.toString();
+                if (!url.startsWith(ORIGIN)) return null;
+                String path = url.substring(ORIGIN.length());
+                if (path.isEmpty() || path.indexOf('?') == 0) path = "index.html";
+                int q = path.indexOf('?');
+                if (q >= 0) path = path.substring(0, q);
+                if (path.indexOf("..") >= 0) return null;
+                try {
+                    InputStream in = getAssets().open("www/" + path);
+                    String mime = path.endsWith(".html") ? "text/html"
+                                : path.endsWith(".css") ? "text/css"
+                                : path.endsWith(".js") ? "application/javascript"
+                                : path.endsWith(".svg") ? "image/svg+xml"
+                                : path.endsWith(".png") ? "image/png"
+                                : "application/octet-stream";
+                    WebResourceResponse r = new WebResourceResponse(mime, "utf-8", in);
+                    java.util.Map<String, String> h = new java.util.HashMap<>();
+                    h.put("Cache-Control", "no-store");
+                    r.setResponseHeaders(h);
+                    return r;
+                } catch (IOException e) {
+                    return new WebResourceResponse("text/plain", "utf-8",
+                            new ByteArrayInputStream("not found".getBytes()));
+                }
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
+                Uri u = req.getUrl();
+                if (u == null) return false;
+                String sch = u.getScheme() == null ? "" : u.getScheme();
+                if (sch.equals("https") || sch.equals("http") || sch.equals("file")) {
+                    String url = u.toString();
+                    return !url.startsWith(ORIGIN);   // ic kaynak: yukle, digerleri: engelle
+                }
+                try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) {}
+                return true;
+            }
+        });
+
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(final android.webkit.PermissionRequest request) {
+                // mikrofon / kamera: WebView'un kendi izin akisi
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        try { request.grant(request.getResources()); } catch (Exception ignored) {}
+                    }
+                });
+            }
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams params) {
+                if (pendingPick != null) { pendingPick.onReceiveValue(null); pendingPick = null; }
+                pendingPick = cb;
+                try {
+                    Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
+                    i.setType("image/*");
+                    startActivityForResult(Intent.createChooser(i, "Select photo"), REQ_PICK);
+                    return true;
+                } catch (Exception e) {
+                    pendingPick = null;
+                    return false;
+                }
+            }
+        });
+
+        root.addView(web, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(root);
+        web.loadUrl(ORIGIN + "index.html");
+        askMicPermission();
+    }
+
+    private void askMicPermission() {
+        if (Build.VERSION.SDK_INT < 23) return;
+        try {
+            if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{
+                        android.Manifest.permission.RECORD_AUDIO,
+                        android.Manifest.permission.CAMERA}, 2001);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == REQ_PICK) {
+            if (pendingPick != null) {
+                Uri[] out = null;
+                if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                    out = new Uri[]{ data.getData() };
+                }
+                pendingPick.onReceiveValue(out);
+                pendingPick = null;
+            }
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web == null) { super.onBackPressed(); return; }
+        web.evaluateJavascript(
+                "(function(){try{return (window.kBack&&window.kBack())||'2';}catch(e){return '2';}})();",
+                new ValueCallback<String>() {
+                    @Override
+                    public void onReceiveValue(String v) {
+                        boolean handled = v != null && (v.equals("\"1\"") || v.equals("1"));
+                        if (!handled) moveTaskToBack(true);
+                    }
+                });
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        // gecmis uygulamalar onizlemesinde icerik gorunmesin (RAM-only + gizlilik)
+        try {
+            Window w = getWindow();
+            if ((w.getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE) == 0) {
+                w.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            }
+        } catch (Exception ignored) {}
+        // WebView'i dondur MUYORUZ: arka planda JS sayaclari, arama sesi ve
+        // kayit akisi calismaya devam etsin. Yalnizca gorunurluk bildirilir.
+        notifyWeb(false);
+        // Arama suruyorsa: servis mikrofonu ve agi acik tutar, ses oDagi alinir.
+        if (audioMode == AudioManager.MODE_IN_COMMUNICATION) {
+            CallService.start(this, callLabel);
+            keepAudioFocus();
+        }
+    }
+
+    /** JS'e gorunurluk bilgisi verir (arka planda "gitti" sayilmasin). */
+    private void notifyWeb(final boolean visible) {
+        if (web == null) return;
+        try {
+            web.post(new Runnable() {
+                public void run() {
+                    if (web == null) return;
+                    String js = "window.__kyvoraVisible=" + visible + ";" +
+                        "try{document.dispatchEvent(new Event('visibilitychange'));}catch(e){}";
+                    web.evaluateJavascript(js, null);
+                }
+            });
+        } catch (Exception ignored) {}
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (web != null) web.onResume();
+        notifyWeb(true);
+        if (audioMode == AudioManager.MODE_IN_COMMUNICATION) { keepAudioFocus(); startPump(); }
+    }
+
+    @Override
+    protected void onDestroy() {
+        stopPump();
+        try {
+            if (web != null) {
+                web.loadUrl("about:blank");
+                web.removeAllViews();
+                web.destroy();
+                web = null;
+            }
+        } catch (Exception ignored) {}
+        super.onDestroy();
+    }
+
+    /** Arama bildiriminde gorunecek ad (JS tarafindan ayarlanir). */
+    private void setCallLabel(String who) {
+        callLabel = (who == null || who.isEmpty()) ? "Kyvora" : who;
+        if (CallService.running) CallService.start(this, callLabel);
+    }
+
+    /** Konusma sirasinda ses odagi: muzik/baska uygulama sesini kisar, bizi kesmez. */
+    private void keepAudioFocus() {
+        try {
+            final AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+            if (am == null) return;
+            if (focusListener == null) {
+                focusListener = new AudioManager.OnAudioFocusChangeListener() {
+                    public void onAudioFocusChange(int f) {
+                        // kaybi kabul etmiyoruz: arama sesi devam eder
+                        if (f == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT ||
+                            f == AudioManager.AUDIOFOCUS_LOSS) {
+                            keepAudioFocus();
+                        }
+                    }
+                };
+            }
+            int type = Build.VERSION.SDK_INT >= 26
+                    ? AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE
+                    : AudioManager.AUDIOFOCUS_GAIN_TRANSIENT;
+            int r = am.requestAudioFocus(focusListener, AudioManager.STREAM_VOICE_CALL, type);
+            if (Build.VERSION.SDK_INT >= 26 && r == AudioManager.AUDIOFOCUS_REQUEST_FAILED) {
+                am.requestAudioFocus(focusListener, AudioManager.STREAM_VOICE_CALL,
+                        AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private void dropAudioFocus() {
+        try {
+            AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+            if (am != null && focusListener != null) am.abandonAudioFocus(focusListener);
+        } catch (Exception ignored) {}
+    }
+
+    /** Small JS bridge: vibration + platform tag. */
+    public class Bridge {
+        @JavascriptInterface
+        public boolean inCall() {
+            return audioMode == AudioManager.MODE_IN_COMMUNICATION;
+        }
+
+        /** Arama baslarken hoparlor/ahize modunu ayarla, bitince birak. */
+        @JavascriptInterface
+        public void setCallMode(final boolean on) {
+            try {
+                final AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+                if (am == null) return;
+                if (on) {
+                    audioMode = AudioManager.MODE_IN_COMMUNICATION;
+                    am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                    am.setSpeakerphoneOn(false);
+                    // arka plana atilsa da mikrofon/ses kesilmesin
+                    CallService.start(MainActivity.this, callLabel);
+                    keepAudioFocus();
+                    startPump();
+                } else {
+                    audioMode = AudioManager.MODE_NORMAL;
+                    am.setMode(AudioManager.MODE_NORMAL);
+                    am.setSpeakerphoneOn(false);
+                    CallService.stop(MainActivity.this);
+                    dropAudioFocus();
+                    stopPump();
+                }
+            } catch (Exception ignored) {}
+        }
+
+        /** Arama bildiriminde kiminle konusuldugu yazsin. */
+        @JavascriptInterface
+        public void setCallLabel(String who) { MainActivity.this.setCallLabel(who); }
+
+        /** Su an mikrofon gercekten acik mi (arka planda kesilme tespiti icin). */
+        @JavascriptInterface
+        public boolean foregroundServiceRunning() { return CallService.running; }
+
+        @JavascriptInterface
+        public boolean speakerOn() {
+            try {
+                AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+                return am != null && am.isSpeakerphoneOn();
+            } catch (Exception e) { return false; }
+        }
+
+        @JavascriptInterface
+        public void setSpeaker(final boolean on) {
+            try {
+                AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+                if (am != null) am.setSpeakerphoneOn(on);
+            } catch (Exception ignored) {}
+        }
+
+        /** JS'ten titreşim deseni: JSON dizi [gecikme, acik, kapali, ...] */
+        @JavascriptInterface
+        public void vibratePattern(final String json) {
+            try {
+                org.json.JSONArray a = new org.json.JSONArray(json);
+                if (a.length() == 0) {
+                    Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+                    if (v != null) v.cancel();
+                    return;
+                }
+                long[] pat = new long[a.length()];
+                for (int i = 0; i < a.length(); i++) pat[i] = a.optLong(i, 0);
+                Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+                if (v == null || !v.hasVibrator()) return;
+                if (Build.VERSION.SDK_INT >= 26) {
+                    v.vibrate(VibrationEffect.createWaveform(pat, -1));
+                } else {
+                    v.vibrate(pat, -1);
+                }
+            } catch (Exception ignored) {}
+        }
+
+        @JavascriptInterface
+        public void vibrate(int ms) {
+            try {
+                Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+                if (v == null || !v.hasVibrator()) return;
+                int d = ms <= 0 ? 1 : ms;
+                if (Build.VERSION.SDK_INT >= 26) {
+                    v.vibrate(VibrationEffect.createOneShot(d, VibrationEffect.DEFAULT_AMPLITUDE));
+                } else {
+                    v.vibrate(d);
+                }
+            } catch (Exception ignored) {}
+        }
+
+        /** Ekran goruntusu / kayit engeli (FLAG_SECURE). */
+        @JavascriptInterface
+        public void setSecure(final boolean on) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        Window w = getWindow();
+                        if (on) {
+                            w.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                        } else {
+                            w.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                        }
+                    } catch (Exception ignored) {}
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public boolean canRecord() {
+            if (Build.VERSION.SDK_INT < 23) return true;
+            return checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                    == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        }
+
+        @JavascriptInterface
+        public void requestMic() { askMicPermission(); }
+
+        @JavascriptInterface
+        public String platform() { return "android"; }
+    }
+}

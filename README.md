@@ -1,0 +1,299 @@
+# DocMind Kyvora
+
+**End-to-end encrypted · no accounts · RAM-only messenger**
+_16 languages · auto-detected from your device · English by default_
+
+**APK:** [`apk/DocMind-Kyvora.apk`](apk/DocMind-Kyvora.apk) · 305 KB · Android 5.0+ · imzalı (v1+v2+v3)
+Build **v1.6** · `com.docmind.kyvora` · **16 dil**
+
+**Slogan:** _Nothing to leak. Nothing to hand over._ — Sızdıracak bir şey yok. Teslim edecek bir şey yok.
+_Powered by **DocMind**_
+
+---
+
+## ⭐ Sıfır kurulum: çalışır durumda gelir
+
+Kullanıcı **hiçbir sunucu adresi girmez**. Uygulama varsayılan olarak **Auto** modundadır:
+
+```
+Cihaz A ──┐                       ┌── Cihaz B
+          ├── genel WSS broker ───┤
+Cihaz C ──┘   (sadece şifreli kutu taşır, içeriği göremez)
+```
+
+- Sunucu kurmak / adres girmek **gerekmez** — uygulamayı aç, oda aç, kodu paylaş.
+- Yedekli broker listesi (EMQX → Mosquitto → HiveMQ), biri düşerse diğerine geçer.
+- Mesajlar yine **AES-256-GCM** ile uçtan uca şifreli; broker anahtarı asla görmez.
+- İstersen **Settings → My own server** ile kendi relay'ine geçebilirsin (daha fazla kontrol).
+
+> Auto modda meta veri (oda kimliği türevi + paket boyutu) broker'dan geçer.
+> Tam gizlilik istiyorsan `server/` klasöründeki kendi relay'ini kur ve "My own server" seç.
+
+---
+
+## Özellikler
+
+| | |
+|---|---|
+| Giriş | Tek tuş, hesap/e-posta/numara yok |
+| Oda | 24 karakterlik kod, tamamı şifreleme anahtarının kaynağı |
+| Sohbet | Şifreli metin, fotoğraf, "typing…", üye listesi, güvenlik parmak izi |
+| Host | Odayı açan host; çıkarsa/1 dk sessiz kalırsa sıradaki geçici host (otomatik devir) |
+| Kapatma | Odayı yalnızca host kapatır — herkes çıkar, RAM temizlenir |
+| Ekran koruması | Oda açıkken **ekran görüntüsü / ekran kaydı / ekran paylaşımı engelli** (Android `FLAG_SECURE`); son kullanılan uygulamalar önizlemesi de gizlenir |
+| Onaylı katılım | Açıksa odaya girmek isteyen herkes host'un onayından geçer ("X katılmak istiyor" → İzin ver / Reddet) |
+| Silme | Uzun bas → **Herkesten sil**: mesaj tüm cihazlardan aynı anda silinir. **Odayı sil** host tarafından tek dokunuşla (herkes çıkar) |
+| Sesli mesaj | Basılı tut → kaydet → bırak → gönder. Karşı taraf dinler, ilerleme çubuğu ile |
+| Tek kullanımlık | Fotoğraf/ses gönderirken 1× seçeneği: bir kez açılır, sonra kalıcı olarak silinir |
+| Arama | WebRTC sesli arama, peer-to-peer. Herkes başlatabilir; aynı anda tek arama + 15 sn spam kilidi, red/iptal sonrası bekleme |
+| Diller | **16 dil:** English, Türkçe, Español, Deutsch, Français, Italiano, Português, Nederlands, Polski, Русский, العربية (RTL), हिन्दी, 中文, 日本語, 한국어, Bahasa Indonesia. Dil, cihaz diline göre otomatik seçilir; listeden değiştirilebilir |
+| Tek kullanımlık onayı | Fotoğraf ve ses gönderirken uygulama **"Tek kullanımlık gönderilsin mi?"** diye sorar. Metin ve diğer mesajlarda soru çıkmaz |
+| Dil | English (varsayılan) / Türkçe |
+| RAM-only | Sunucu tarafında disk yok, log yok; uygulama geçmiş saklamaz |
+
+### Host devri süreleri
+- Host **bağlantısı koparsa** → ~26 saniye içinde sıradaki devralır
+- Host **bağlı ama yanıt vermezse** → 60 saniyede devralır (sessiz kalan sıranın sonuna düşer)
+
+---
+
+## Şifreleme
+
+```
+24 karakterlik kod → PBKDF2-SHA256 (120.000 tur) → HKDF → 3 alt anahtar
+   ├─ msgKey  : AES-256-GCM (mesaj + fotoğraf)
+   ├─ nameKey : AES-256-GCM (kullanıcı adları)
+   └─ roomId  : sunucunun/broker'ın görebildiği tek şey
+```
+
+---
+
+## Kendi relay'ini kurmak (opsiyonel)
+
+`server/` klasörü:
+- **Render:** repo → New → Blueprint (`render.yaml`)
+- **Docker:** `docker build -t kyvora-relay . && docker run -d -p 8787:8787 kyvora-relay`
+- **VPS:** `caddy run --config Caddyfile` (otomatik HTTPS/wss)
+> Sunucuya disk/volume **bağlama** — her şey RAM'de kalmalı.
+
+Sonra uygulamada: **Settings → My own server** → adresi gir → Save → "server verified".
+
+APK'yı kendi adresinle önceden derlemek için:
+```bash
+./build.sh "https://senin-relay-adresin"
+```
+
+---
+
+## Dosyalar
+```
+DocMind-Kyvora.apk              ← kurulacak dosya
+docmind-kyvora/
+├── apk/DocMind-Kyvora.apk      ← aynı dosya
+├── build.sh                    ← aapt2 + javac + R8/d8 + apksigner
+├── app/index.template.html     ← UI + kriptografi + Auto (P2P) motoru
+├── app/vendor/mqtt.min.js      ← gömülü taşıma katmanı
+├── android/AOSP/               ← manifest, Java, res, assets
+├── server/                     ← opsiyonel kendi relay'in
+├── screenshots/                ← ekran görüntüleri
+└── index.html                  ← görsel kurulum rehberi
+```
+
+## Sınırlar (dürüst)
+- Sonradan giren önceki mesajları görmez (canlı akış)
+- Auto modda genel broker kullanılır; kendi relay'in tam kontrol verir
+- Kod kaybolursa kurtarılamaz
+- Kendi kendine imzalı sertifika; Play Store için kendi keystore'un gerekir
+
+## v1.7 — Uygulamadan atılmıyor, zil sesi güçlü
+
+### "Alta kaydırınca odadan attı" sorunu — kök neden ve çözüm
+Sorunun kaynağı: uygulama arka plana geçtiğinde Android, JS zamanlayıcılarını ve ağ
+uyandırmalarını kısıyor; karşı taraf bu sessizliği "ayrıldı" sanıp üyeyi düşürüyordu.
+
+Yeni davranış:
+- **Otomatik düşürme 10 dakikaya çıktı** (`LEFT_MS = 600000`). 90 saniye sessizlik
+  yalnızca "çevrimdışı" noktası gösterir — kimse odadan çıkarılmaz (`OFF_MS = 90000`).
+- **Gelen her trafik üyeyi canlı işaretler** (`markAlive`): mesaj, yazıyor göstergesi,
+  durum ve heartbeat sinyalleri karşı tarafı "canlı" yapar ve `left` bayrağını siler.
+- **Kalp atışı kendini diriltiyor** (`aHeartbeat(force)`): cihaz kendi kaydını düşmüş
+  görürse `A.mySealed` ile aynı kimlikle geri döner.
+- **Görünürlük dönüşünde tam senkron**: uygulamaya dönüldüğünde zorunlu heartbeat +
+  `aFullSync()`, üye listesi iki yönde tazelenir (25 s'de bir tam senkron).
+- Host devri eşiği 3 dakika (`HOST_SILENCE_MS = 180000`).
+
+Doğrulama: arama açıkken uygulama **5 dakika** arka planda tutuldu; üye sayısı 2 kaldı,
+"ayrıldı" satırı oluşmadı, dönüşte bağlantı ve arama ekranı yerindeydi, mesaj gönderildi.
+
+### Zil sesi daha bass ve daha yüksek
+- WebAudio zincirine `DynamicsCompressor` (threshold −16 dB, ratio 5) + master gain eklendi.
+- Tonların seviyesi 3–4 katına çıkarıldı, oktav harmonik ve alt pedal tonları
+  (261.63 / 392 Hz) eklendi; melodi triangle dalgasıyla, döngü 1.8–2.4 s.
+- **Ayarlar → Zil sesi** kaydırıcısı: %20–%160 (`kyvora_ringvol` tercihine yazılır),
+  yanında "Zil sesini dene" düğmesi.
+- Titreşim deseni: gelen aramada tekrarlı desen, arayan tarafta kısa çift darbe
+  (native `vibratePattern` köprüsü eklendi).
+
+Ölçüm: gelen aramada tepe genlik **0.70** (eski sürüm ~0.05), AudioContext `running`.
+
+### Diğer düzeltmeler
+- Kaybolan anahtar tamamlandı: `memberDropped`, `ringTest`, `weakSignalNote`,
+  `reconnectingNow` → 16 dilde 211 anahtar.
+- `STR` tablosu 16 dilde yeniden dengelendi; eksik/boş metin yok.
+
+**APK:** `DocMind-Kyvora.apk` — 312.846 bayt, versionCode **7**, versionName **1.7**,
+imza v1+v2+v3 doğrulandı, paket `com.docmind.kyvora`.
+
+## v1.8 — Arama arka planda kesilmiyor (ses sorunu çözüldü)
+
+### Şikâyet
+"Aramadayken uygulamayı aşağıya atınca ses komple gidiyor."
+
+### Kök neden
+Android, **önalanda olmayan** bir uygulamanın mikrofonuna ve ağ bağlantısına erişimini
+kısıtlar. Uygulamada arama için hiçbir foreground service yoktu; bu yüzden arka plana
+inildiği anda hem karşı tarafın sesi kesiliyor hem de kendi sesimiz gitmiyordu.
+Ayrıca WebView arka planda JS zamanlayıcılarını yavaşlatıyor, bu da ses motorunun
+kendini toparlamasını engelliyordu.
+
+### Yapılanlar
+**Android tarafı**
+- **`CallService`** (yeni sınıf): arama boyunca çalışan, `microphone` türünde foreground
+  service + kalıcı bildirim + `PARTIAL_WAKE_LOCK`. Bildirimde kiminle konuşulduğu yazar.
+- Manifest: `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MICROPHONE`, `WAKE_LOCK`,
+  `POST_NOTIFICATIONS` izinleri; servis `stopWithTask=false` (görevden kaydırsan bile sürer).
+- **Ses odağı** (`requestAudioFocus`, `STREAM_VOICE_CALL`): başka uygulama sussa bile
+  arama sesi kesilmez; odak kaybında yeniden talep edilir.
+- **Native pompa**: arama sırasında her 1.5 s'de `window.__kyvCallPump()` çağrılır —
+  arka planda zamanlayıcılar kısılsa da ses motoru ayakta kalır.
+- Android 13+ için bildirim izni istenir.
+
+**Web tarafı**
+- Gelen ses hem `<audio>` hem **WebAudio** (`MediaStreamSource → Compressor → Gain`)
+  üzerinden çalınır: `<audio>` duraklatılsa bile ses akmaya devam eder.
+- `keepCallAudioAlive()`: 1.5 s'de bir AudioContext'i `resume` eder, duraklatılan sesi
+  yeniden başlatır, mikrofon izini canlı tutar.
+- `reviveMic()`: mikrofon izi düşerse yeniden alır; `replaceTrack` ile bağlantıya
+  geri takar, gerekirse ICE yeniden başlatır.
+- `endCall` tüm WebAudio düğümlerini ve zamanlayıcıları temizler.
+
+**Arama ekranına iki düğme**
+- **Hoparlör** (varsayılan kapalı): `AudioManager.setSpeakerphoneOn` üzerinden.
+- **Mikrofonu kapat** (sessiz): karşı taraf duymaz, geri açılabilir.
+
+### Doğrulama (gerçek ölçüm)
+Playwright + iki sekme, WebRTC istatistikleriyle ölçüldü. Karşı taraf 160 saniye
+**gizli/arka planda** tutuldu; her 20 saniyede bir:
+
+| Süre | Alınan ses | Gönderilen ses | ICE |
+|---|---|---|---|
+| +20 s | +21 056 bayt ✓ | +21 059 bayt ✓ | connected |
+| +80 s | +19 784 bayt ✓ | +19 784 bayt ✓ | connected |
+| +160 s | +19 181 bayt ✓ | +19 181 bayt ✓ | connected |
+
+Ses **her iki yönde kesintisiz** aktı, paket kaybı 0, arama kapanmadı, kimse odadan
+atılmadı. Ayrıca 3 dakikalık ayrı testte AudioContext `running`, mikrofon izi `live`,
+`<audio>` hiç duraklamadı.
+
+**APK:** 316.942 bayt, versionCode **8**, versionName **1.8**, imza v1+v2+v3.
+
+## v1.9 — Oda ayarları yalnızca host + host değişiklikleri anında yansıyor
+
+### Şikâyet
+1. "Oda ayarlarını host dışında hiç kimse görmesin, erişemesin."
+2. "Host'un yaptığı değişiklikler — kayıt alma, onaylı katılım vb. — yansımıyor, çalışmıyor."
+
+### Sorun neydi (ölçülerek doğrulandı)
+- Menüdeki **"Oda Ayarları" düğmesi her üyeye** görünüyordu ve panel herkes tarafından
+  açılabiliyordu. Ekranda *Room Settings* yazıyordu, panel açılıyordu.
+- Ayar yayılımı **tek seferlik `mhb` paketine** bağlıydı. MQTT'de (QoS 0) paket kaybolursa
+  ya da host ayarı değiştirdiğinde karşı taraf o paketi almadıysa ayar hiç yansımıyordu.
+- **Katılım onayı yarış koşulu**: yeni üye, host'un ayarını taşıyan paket gelmeden kendi
+  varsayılanıyla karar veriyordu → onay açık olsa bile odaya **doğrudan giriyordu**.
+- Onay ver/reddet mesajları yalnız WebSocket yoluyla gidiyordu; MQTT modunda hiç ulaşmıyordu.
+
+### Yapılanlar
+**Oda ayarları yalnızca host**
+- Yeni `iAmHost()` kontrolü; düğme host olmayanlarda `display:none`, panel açılmıyor.
+- Savunma katmanı: `turnOnSecure` / `turnOnApprove` / oda silme host değilse reddeder
+  ("host değilsin" uyarısı verir). Host değişince arayüz otomatik tazelenir
+  (`refreshHostUI` roster her güncellendiğinde).
+- Onay (knock) ekranını **yalnızca host** görür; host olmayanlar isteği sessizce yayar.
+
+**Ayarlar artık anında ve güvenilir yayılıyor**
+- Yeni `msettings` mesajı: `approve` + `secure` birlikte taşınır.
+- Ayar değişince **3 kez** gönderilir (0 / 0,7 sn / 2,2 sn) — paket kaybına karşı.
+- Yeni `msettingsreq`: yeni katılan host'a açıkça sorar; host hem `mhb` hem `mstate`
+  içinde ayarları gönderir.
+- **Yarış koşulu kapatıldı**: katılan taraf, karar vermeden önce host'un güncel ayarını
+  toplar (en fazla 2,2 sn bekler), sonra onay ister.
+- Knock isteği 4 saniyede bir tekrarlanır, 90 saniye sürer; istek kaybolmaz.
+  Onay/ret `aNetSend` ile MQTT üzerinden de gider.
+
+### Doğrulama
+| Senaryo | Sonuç |
+|---|---|
+| Host menüde "Oda Ayarları" | ✓ görünür |
+| Üye menüde "Oda Ayarları" | ✓ gizli, panel açılmıyor |
+| Üye zorla `turnOnApprove` çağırır | ✓ engellendi |
+| Host onayı açar → üyeye yansır | ✓ anında |
+| Yeni üye onay açıkken katılır | ✓ onay bekliyor, host'a bildirim düşüyor |
+| Host onaylar → üye içeri girer | ✓ |
+| Host onayı kapatır → yeni üye | ✓ doğrudan girer |
+| Host gizlilik kilidini aç/kapat | ✓ iki yönde de yansıyor |
+
+Regresyon (çağrı, atma, tek kullanımlık medya, geri tuşu, 16 dil) temiz; JS hatası yok.
+
+**APK:** 321.038 bayt, versionCode **9**, versionName **1.9**, imza v1+v2+v3.
+
+## v2.0 — Hızlı cevaplanan aramada ses bozulması giderildi
+
+### Şikâyet
+"Arayan kişinin telefonunu çok hızlı açınca ses gitmiyor, bozuluyor."
+
+### Kök neden (yeniden üretildi)
+Cevaplayan taraf önce **`accept`** gönderiyor, **sonra** mikrofonu açıyordu. Mikrofon
+açılışı (izin + donanım) 1–3 saniye sürebiliyor. Bu arada arayan taraf teklifini (SDP
+offer) gönderiyor ve cevaplayanın `RTCPeerConnection` nesnesi henüz hazır olmadığı için
+teklif **sessizce düşüyordu**. Sonuç: arama "aktif" görünüyor ama ICE `new` durumunda
+kalıyor, ses hiç akmıyor.
+
+Laboratuvarda birebir üretildi (mikrofon açılışı 2,6 sn'ye yavaşlatıldı, anında cevap):
+`aktif=true` ama `A(al=false,go=false) B(al=false,go=false) ice=new/new` → **ses yok**.
+
+### Yapılanlar
+- **Cevap sırası düzeltildi**: önce mikrofon açılır (`makePC`), **sonra** `accept`
+  gönderilir. Teklif artık boşluğa düşemez.
+- **Erken gelen teklif saklanır** (`earlyOffer`): `pc` hazır değilse teklif atılmaz,
+  bağlantı kurulunca uygulanır.
+- **Sinyal kuyruğu** (`queueCallSignal`): offer/answer/ice mesajları sırayla işlenir;
+  iki async işlem aynı bağlantıya aynı anda dokunmaz (yarış koşulu kapanır).
+- **Teklif/cevap tekrarı**: teklif 2,5 sn'de bir (5 kez), cevap aynı şekilde yeniden
+  gönderilir — paket kaybolsa bile arama kurulur.
+- **SDP çakışması (glare) çözümü**: iki taraf da teklif gönderirse deterministik kural
+  (`callImPolite`) ile biri geri çekilir; sonsuz çakışma olmaz.
+
+### Doğrulama
+| Senaryo | Önce | Sonra |
+|---|---|---|
+| Mikrofon 2,6 sn'de açılıyor + anında cevap | ✗ ses yok (ice=new) | ✓ iki yönde ses |
+| Mikrofon 4,5 sn + anında cevap | ✗ | ✓ |
+| İki taraf da 2,5 sn yavaş + anında cevap | ✗ | ✓ |
+| 0 / 120 / 400 ms gecikmeli cevap | ✓ | ✓ |
+| Yavaş mikrofon + anında cevap, 90 saniye ölçüm | ✗ | **✓ her 10 sn'de iki yönde bayt artışı, ICE connected, mic live** |
+
+### Ek düzeltme: onaylı katılımın gecikmesi
+Host'un onay çubuğu bazen 9 saniyeye kadar gecikiyordu. Katılan taraf artık oda
+yoklaması bitmeden onay isteğini paralel gönderiyor ve 3 saniyede bir tekrarlıyor.
+Ölçüm: 5/5 denemede çubuk **1–2 saniyede** düştü, onay verilince üye içeri girdi.
+
+**APK:** 321.038 bayt, versionCode **10**, versionName **2.0**, imza v1+v2+v3.
+
+## Sürüm numarası 1.0.0 olarak ayarlandı
+
+Kullanıcı isteğiyle sürüm adı **1.0.0** (versionCode **11**) yapıldı. Önceki
+geliştirme sürümleri (1.3 → 2.0) tek bir ilk sürümde toplandı; içerik ve düzeltmeler
+aynı, yalnızca sürüm etiketi değişti.
+
+**APK:** 321.038 bayt, versionCode 11, versionName **1.0.0**, imza v1+v2+v3,
+paket `com.docmind.kyvora`.

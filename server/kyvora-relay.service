@@ -1,0 +1,33 @@
+# ------------------------------------------------------------------
+#  Kyvora relay — systemd servisi (VPS, HTTPS'siz dogrudan calistirma)
+#  Kurulum:
+#    sudo cp kyvora-relay.service /etc/systemd/system/
+#    sudo systemctl daemon-reload && sudo systemctl enable --now kyvora-relay
+#  NOT: Sadece test/yerel ag icin. Internet'e acarken Caddy/nginx ile
+#       HTTPS (wss) arkasina alin.
+# ------------------------------------------------------------------
+[Unit]
+Description=DocMind Kyvora Relay (RAM-only)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/kyvora-relay
+Environment=PORT=8787
+Environment=HOST=127.0.0.1
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=2
+
+# --- guvenlik siki sertlestirme ---
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/kyvora-relay
+MemoryMax=1G
+# log tutma yok: gizlilik
+StandardOutput=null
+
+[Install]
+WantedBy=multi-user.target

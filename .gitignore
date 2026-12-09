@@ -1,0 +1,20 @@
+# build artifacts
+*.idsig
+*.dex
+/tmp-*
+node_modules/
+package-lock.json
+
+# android build output (APK is intentionally committed for direct download)
+android/AOSP/assets/www/vendor/mqtt.min.js
+
+# local / secrets
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
+
+# editor
+.vscode/
+.idea/
