@@ -421,7 +421,7 @@
         <p data-i18n="homeNote"></p>
       </div>
     </div>
-    <button class="btn plain small" id="btnSettings" data-i18n="server"></button>
+    <button class="btn plain small" id="btnSettings" data-i18n="settingsTitle"></button>
     <p class="tiny" style="text-align:center;margin:10px 0 0">
       <span data-i18n="support"></span>
       <a class="mailink" href="mailto:support.docmind@gmail.com">support.docmind@gmail.com</a>
@@ -630,6 +630,14 @@
 
     <div class="set-sect">
       <button class="btn plain small" id="btnAppTerms"><span data-i18n="terms"></span><span style="color:var(--dim)">›</span></button>
+    </div>
+
+    <!-- sunucu / baglanti ayarlari -->
+    <div class="set-sect">
+      <button class="btn plain small" id="btnServerCfg">
+        <span data-i18n="server"></span>
+        <span style="color:var(--dim)">›</span>
+      </button>
     </div>
 
     <div class="spacer"></div>
@@ -2592,10 +2600,34 @@ function aWire(){
       }catch(e){}
       return;
     }
+    /* YOKLAMA (probe): odaya uye OLUSTURMAZ. Basarili olmayan katilma
+       denemelerinin yoklamalari listeye hayalet "ayni isimden klonlar"
+       olusturuyordu. Artik yoklama yalnizca "oda burada" cevabi uretir. */
+    if(m.probe && !m.rejoin){
+      A._probeAt=A._probeAt||{};
+      var lastP=A._probeAt[m.from]||0;
+      if(aNow()-lastP>1500){
+        A._probeAt[m.from]=aNow();
+        try{ aHeartbeat(); aFullSync(); }catch(e){}
+      }
+      return;
+    }
+    /* AYNI ISIM ETIKETI + eski kayit sessizse hayalet: yenisini eskisinin
+       yerine koy (cokme/kesinti sonrasi klon temizligi). Canli ayni isimli
+       ikinci kisi dokunulmaz. */
+    if(m.tag){
+      var olds=aSorted();
+      for(var oi=0;oi<olds.length;oi++){
+        var o=olds[oi];
+        if(o.id!==m.from && o.tag && o.tag===m.tag && (aNow()-(o.lastHb||0))>90000){
+          try{ forgetMember(o.id,false); }catch(e){}
+        }
+      }
+    }
     var maxSeq=aSorted().reduce(function(a,x){ return Math.max(a,x.joinSeq||0); },0);
     if(!ex){
       r.members[m.from]={id:m.from, name:m.name||null, joinSeq:m.joinSeq||(maxSeq+1),
-        lastHb:aNow(), connected:true};
+        lastHb:aNow(), connected:true, tag:m.tag||null};
       /* ayni isimle ikinci kisi: karisiklik olmasin diye isaretle */
       if(m.tag && A.tagOwner && A.tagOwner[m.tag] && A.tagOwner[m.tag]!==m.from){
         A.dupTag[m.from]=1;
@@ -2605,6 +2637,7 @@ function aWire(){
       aHeartbeat(); aFullSync(); aPushRoster();
     } else {
       ex.lastHb=aNow(); if(m.name) ex.name=m.name; if(m.joinSeq) ex.joinSeq=m.joinSeq;
+      if(m.tag) ex.tag=m.tag;
       if(m.hostId) aAdoptHost(m.hostId, m.hostSince, m.hostReason);
       aPushRoster();
     }
@@ -2643,13 +2676,24 @@ function aWire(){
       return;
     }
     if(A.gone[m.from]){ return; }        // ayrilmis kimlik geri eklenmez
+    /* ayni isim etiketi + sessiz eski kayit -> hayalet, temizle */
+    if(m.tag){
+      var olds=aSorted();
+      for(var oi=0;oi<olds.length;oi++){
+        var o=olds[oi];
+        if(o.id!==m.from && o.tag && o.tag===m.tag && (aNow()-(o.lastHb||0))>90000){
+          try{ forgetMember(o.id,false); }catch(e){}
+        }
+      }
+    }
     var ex=r.members[m.from];
     if(!ex){
-      r.members[m.from]={id:m.from, name:m.name||null, joinSeq:m.joinSeq||99, lastHb:aNow(), connected:true};
+      r.members[m.from]={id:m.from, name:m.name||null, joinSeq:m.joinSeq||99, lastHb:aNow(), connected:true, tag:m.tag||null};
       onServer({t:'sys', kind:'join', memberId:m.from});
       aFullSync();
     } else {
       ex.lastHb=aNow(); if(m.name) ex.name=m.name; if(m.joinSeq) ex.joinSeq=m.joinSeq;
+      if(m.tag) ex.tag=m.tag;
     }
     if(m.hostId) aAdoptHost(m.hostId, m.hostSince, m.hostReason);
     if(m.appr!==undefined) adoptRoomSettings(m.appr, (m.secure!==undefined?m.secure:m.sec));
@@ -2756,7 +2800,7 @@ function aWire(){
     if(m.banned){ onServer({t:'knockres', ok:false, banned:1, tag:m.tag}); return; }
     if(m.from && A.room && A.room.hostId && m.from!==A.room.hostId) return;  // yalnizca host onaylar
     if(aSeen(m.mid)) return;
-    onServer({t:'knockres', ok:!!m.ok});
+    onServer({t:'knockres', ok:!!m.ok, from:m.from, tag:m.tag});
   });
   /* host tarafindan odadan atilma */
   S.net.on('mkick', function(m){
@@ -2766,7 +2810,13 @@ function aWire(){
     /* atilan kisi YENI HESAPLA da geri giremez: sifreli isim izi yasaklanir */
     if(m.tag && A.room){ (A.ban=A.ban||{})[m.tag]=1; }
     (A.bannedIds=A.bannedIds||{})[m.target]=1;
-    if(m.target===S.memberId){ onServer({t:'kicked', by:m.from}); return; }
+    if(m.target===S.memberId){
+      /* katilma sirasinda "atildim" EKRANI gosterme: bu bir onay reddidir.
+         (Onceki hata: yoklama hayaleti listeye girince host siliyor, kisi
+          daha odaya girmemisken "odadan atildin" ekrani goruyordu.) */
+      if(S._joinPending){ S._knockDeniedByHost=true; return; }
+      onServer({t:'kicked', by:m.from}); return;
+    }
     /* baskasi atildi: biz de listemizden silelim */
     if(r.members[m.target]){
       forgetMember(m.target, true);
@@ -2938,8 +2988,13 @@ function aMakeNet(){
 }
 
 async function autoOpen(mode){
-  /* HER girişte YENI kimlik: ayrilan kisi eski kimligiyle geri donemez */
-  S.memberId='kv'+Math.random().toString(16).slice(2,10);
+  /* KIMLIK: bir katilma OTURUMU boyunca AYNI kimlik kullanilir; basarisiz
+     denemeler yeni kimlik uretmez (eski hata: her denemede yeni kimlik ->
+     ayni isimden klonlar). Odaya tamamen girip cikinca yeni kimlik alinir. */
+  if(mode==='create' || !S.memberId || S._joinedOnce){
+    S.memberId='kv'+Math.random().toString(16).slice(2,10);
+    S._joinedOnce=false;
+  }
   A.myTag=null;
   /* ODA KURMA: kimseyi bekleme. Baglanti zaten kuruluysa aninda devam et;
      degilse en fazla 4 sn bekle, sonra odayi yine ac (baglanti arkada tamamlanir). */
@@ -2990,10 +3045,12 @@ async function autoOpen(mode){
         reannounce(n+1);
       }, 1200);
     })(0);
+    S._joinedOnce=true;
     return {t:'created', memberId:S.memberId, hostId:S.memberId, members:aExport()};
   }
 
   // JOIN: yokla, cevaplari topla
+  S._joinPending=true;
   A.myTag = await nameTag(S.name);      // kalici isim etiketi (ban kontrolu icin)
   var maxSeqSeen=0, foundHost=null;
   var found=await new Promise(function(res){
@@ -3018,7 +3075,7 @@ async function autoOpen(mode){
       if(m&&m.from&&m.from!==S.memberId&&!done){ done=true; clearTimeout(to); clearInterval(tick); res(true); }
     });
   });
-  if(!found){ stopAuto(); throw new Error(T.roomNotFound); }
+  if(!found){ S._joinPending=false; stopAuto(); throw new Error(T.roomNotFound); }
 
   /* ONAYLI KATILIM — tek ve kesin akis:
      Katilan kisi "girmek istiyorum" der. Host onayi ACIKSA ekranda sorar,
@@ -3026,15 +3083,21 @@ async function autoOpen(mode){
      beklemek zorunda kalmaz ve yaris kosulu olusmaz. */
   stopKnock();
   S._knockGranted=false;
+  S._knockDeniedByHost=false;
   startKnock();
-  try{ await waitForKnock(); }
-  catch(e){ stopKnock(); stopAuto(); throw e; }
+  /* AkillI bekleme: onay gerekmiyorsa (host bayragi appr=false) en fazla
+     2.5 sn bekle; onay gerekiyorsa 60 sn. ASLA 95 sn takilma yok.
+     (Onceki hata: onay paketi QoS0'da kaybolunca giris 95 sn TAKILIYORDU.) */
+  try{ await waitForKnockSmart(); }
+  catch(e){ S._joinPending=false; stopKnock(); stopAuto(); throw e; }
   /* DOGRULAMA: host gercekten bizi odasina aldi mi?
+     - Acik onay aldiysak (mknockres ok:true) bu yeter: hizli gec.
+     - Onay alinmadiysa kisa roster kontrolu (3 sn).
      Atilmis/engellenmis kisi "host cevap vermedi" sanip kendi kendine
-     odaya girmesin. Host roster'imizde Var mi diye bakiyoruz. */
-  var hostedOK=await new Promise(function(res){
+     odaya girmesin. */
+  var hostedOK=S._knockGranted ? true : await new Promise(function(res){
     var done=false;
-    var to=setTimeout(function(){ if(!done){ done=true; res(false); } },6000);
+    var to=setTimeout(function(){ if(!done){ done=true; res(false); } },3000);
     var check=function(){
       if(done) return;
       if(S._knockDeniedByHost){ done=true; clearTimeout(to); res(false); return; }
@@ -3048,11 +3111,14 @@ async function autoOpen(mode){
     };
     check();
     var iv=setInterval(function(){ if(done){ clearInterval(iv); return; } check(); },300);
-    setTimeout(function(){ clearInterval(iv); if(!done){ done=true; clearTimeout(to); res(false); } },6200);
+    setTimeout(function(){ clearInterval(iv); if(!done){ done=true; clearTimeout(to); res(false); } },3200);
   });
   if(!hostedOK){
+    S._joinPending=false;
     stopAuto();
-    throw new Error(T.joinRefused || T.roomNotFound);
+    var err=new Error(T.joinRefused || T.roomNotFound);
+    err.definitive=true;
+    throw err;
   }
   stopKnock();
   var mine=maxSeqSeen+1;
@@ -3068,6 +3134,8 @@ async function autoOpen(mode){
   aLoopStart(); aHeartbeat();
   setTimeout(aHeartbeat, 1200); setTimeout(aHeartbeat, 3500);
   setTimeout(aFullSync, 300); setTimeout(aFullSync, 2000);
+  S._joinPending=false;
+  S._joinedOnce=true;
   return {t:'joined', memberId:S.memberId, hostId:A.room.hostId, members:aExport()};
 }
 
@@ -3161,6 +3229,7 @@ function boot(){
   S.mode  = store.get('kyvora_mode','auto');   // VARSAYILAN: otomatik, sunucu gerekmez
   paintModeLabel();
   loadPrefs();
+  paintPrefs();   /* anahtarlari ACILISTA dogru durumda goster (eskiden hep kapali gorunuyordu) */
   /* KAYITLI degeri kullan: kullanici kilidi kapattiysa acilista geri acilmaz.
      (Onceki hata: ROOM_SET.secure her acilista PREF.secure'e esitleniyordu ve
       "kapatildi" bilgisi kayboluyordu.) */
@@ -3186,7 +3255,10 @@ $('btnLang').onclick=function(){ renderLangList(); $('sheetLang').classList.add(
 $('btnLangClose').onclick=function(){ $('sheetLang').classList.remove('on'); };
 $('sheetLang').onclick=function(e){ if(e.target===$('sheetLang')) $('sheetLang').classList.remove('on'); };
 $('btnSettingsSplash').onclick=openSet;
-$('btnSettings').onclick=openSet;
+/* NOT: btnSettings'in onclick'i asagida (WIRING bolumunde) UYGULAMA AYARLARI
+   sheet'ini acar; sunucu ayarlarina oradan "Sunucu" satiriyla erisilir.
+   (Onceki hata: ayni dugmeye iki kez onclick baglanmisti; son baglama kazaniyor,
+    "Sunucu" dugmesi baska bir panel aciyordu.) */
 document.querySelectorAll('[data-back]').forEach(function(b){ b.onclick=function(){ buzz(8); screen('screenHome'); }; });
 
 function openSet(){
@@ -3286,8 +3358,8 @@ $('btnDoJoin').onclick=async function(){
 
   /* OTOMATIK YENIDEN DENEME: ag/oda gecici olarak cevap vermezse
      kullanici tekrar tekrar basmak zorunda kalmasin. Her denemede ekranda
-     "deneme 2/5" yazar. */
-  var MAX=5, attempt=0, lastErr='';
+     "deneme 2/3" yazar. KESIN hatalarda (red, yasak) tekrar DENENMEZ. */
+  var MAX=3, attempt=0, lastErr='', definitive=false;
   var tryJoin=async function(){
     attempt++;
     showErr('jErr','');
@@ -3297,14 +3369,15 @@ $('btnDoJoin').onclick=async function(){
       return true;
     }catch(e){
       lastErr=e && e.message ? e.message : T.serveErr;
+      if(e && e.definitive) definitive=true;
       return false;
     }
   };
   var done=false;
-  for(var i=0;i<MAX && !done;i++){
+  for(var i=0;i<MAX && !done && !definitive;i++){
     done = await tryJoin();
     if(done) break;
-    if(i<MAX-1){
+    if(i<MAX-1 && !definitive){
       try{ showErr('jErr', (T.joinRetry||'Trying again')+' ('+(i+1)+'/'+MAX+')…'); }catch(e){}
       try{ S._connectPromise=null; }catch(e){}
       await new Promise(function(r){ setTimeout(r, 1500); });
@@ -3470,7 +3543,11 @@ async function applyMembers(list,hostId){
     else { names[mem.id]=null; missing=true; }      // null = "yükleniyor…"
   }
   if(missing) requestNames();
-  updateRoomSub(); renderSheet(); refreshBubbleNames(); refreshSysNames(); renderWhoBar();
+  updateRoomSub();
+  /* renderSheet yalnizca acikken cizilir; kapaliyken isaretle (btnMenu acarken cizer) */
+  var si=$('sheetInfo');
+  if(si && si.classList.contains('on')) renderSheet();
+  refreshBubbleNames(); refreshSysNames(); renderWhoBar();
   if(typeof refreshHostUI==='function') refreshHostUI();
 }
 /* ismi olmayan uyeler icin karsidan isim iste */
@@ -3511,7 +3588,10 @@ function refreshSysNames(){
   var list=document.querySelectorAll('.sys[data-member]');
   for(var i=0;i<list.length;i++){
     var el=list[i], id=el.getAttribute('data-member'), tpl=el.getAttribute('data-tmpl');
-    if(id && tpl) el.textContent = fillN(tpl, nameOf(id));
+    if(id && tpl){
+      var t=fillN(tpl, nameOf(id));
+      if(el.textContent!==t) el.textContent=t;    /* titreme: degismiyorsa dokunma */
+    }
   }
 }
 function refreshBubbleNames(){
@@ -3522,7 +3602,8 @@ function refreshBubbleNames(){
     if(!id) continue;
     var who=b.querySelector('.who');
     if(!who) continue;
-    who.innerHTML=esc(displayName(id))+(id===S.hostId?' <span class="crown">★</span>':'');
+    var html=esc(displayName(id))+(id===S.hostId?' <span class="crown">★</span>':'');
+    if(who.__html!==html){ who.__html=html; who.innerHTML=html; }   /* titreme */
   }
 }
 function setConn(on){ S.connected=on; $('connDot').classList.toggle('off',!on); updateRoomSub(); paintNetBar(!!on); }
@@ -3610,7 +3691,12 @@ function updateRoomSub(){
   const hostTxt = S.hostId===S.memberId ? T.hostYou
     : (S.hostId ? T.host+': '+nameOf(S.hostId) : T.reconnecting);
   const el=$('roomSub');
-  if(el) el.textContent = n+' · '+(S.connected?hostTxt:T.reconnecting);
+  if(el){
+    /* TITREME: metin degismiyorsa DOM'a dokunma (her kalp atisinda yeniden
+       yazim ekrani titretiyordu — 12 sn'de 6000+ DOM degisikligi olcusuldu) */
+    const txt=n+' · '+(S.connected?hostTxt:T.reconnecting);
+    if(el.__txt!==txt){ el.__txt=txt; el.textContent=txt; }
+  }
 }
 
 /* ---------------------------- room ui --------------------------- */
@@ -3664,9 +3750,18 @@ async function kickMember(id){
 /* odadaki kisiler: kucuk serit, isim cozuldukce guncellenir */
 function renderWhoBar(){
   var bar=$('whoBar'); if(!bar) return;
+  if(!S.members) S.members=[];
+  /* TITREME: liste degismiyorsa tamamen yeniden cizme */
+  var list=S.members.slice().sort(function(a,b){ return (a.joinSeq||0)-(b.joinSeq||0); });
+  var sig='';
+  for(var si=0;si<list.length;si++){
+    var mm=list[si];
+    sig+=mm.id+':'+(names[mm.id]||'?')+':'+(mm.connected?1:0)+';';
+  }
+  if(bar.__sig===sig) return;
+  bar.__sig=sig;
   bar.innerHTML='';
   if(!S.members || !S.members.length) return;
-  var list=S.members.slice().sort(function(a,b){ return (a.joinSeq||0)-(b.joinSeq||0); });
   list.forEach(function(m){
     var nm=displayName(m.id);
     if(!nm || nm==='…') nm=shortTag(m.id);
@@ -3868,8 +3963,10 @@ $('sheetSet').onclick=function(e){ if(e.target===$('sheetSet')) $('sheetSet').cl
 function renderSheet(){
   const codeEl=$('infoCode'); if(codeEl) codeEl.textContent=fmtCode(S.code||'');
   const fpEl=$('infoFp'); if(!fpEl) return;
-  const fp=(S.keys&&S.keys.fp)?S.keys.fp:new Uint8Array([0,0,0,0]);
-  fpEl.innerHTML='';
+  if(fpEl.__room!==S.roomId){
+    fpEl.__room=S.roomId;
+    const fp=(S.keys&&S.keys.fp)?S.keys.fp:new Uint8Array([0,0,0,0]);
+    fpEl.innerHTML='';
   for(let i=0;i<4;i++){
     const h=(fp[i]*7+i*53)%360;
     const sp=document.createElement('i');
@@ -3883,10 +3980,19 @@ function renderSheet(){
   hex.style.fontFamily='ui-monospace,Menlo,monospace'; hex.style.letterSpacing='1px'; hex.style.color='var(--txt)';
   hex.textContent=Array.prototype.map.call(fp,function(b){ return b.toString(16).padStart(2,'0').toUpperCase(); }).join('');
   fpEl.appendChild(hex);
+  }
 
   const list=$('infoMembers'); if(!list) return;
-  list.innerHTML='';
   const sorted=S.members.slice().sort(function(a,b){ return a.joinSeq-b.joinSeq; });
+  /* titreme: liste icerigi degismiyorsa satirlari yeniden kurma */
+  var msig='';
+  for(var mi=0;mi<sorted.length;mi++){
+    var sM=sorted[mi];
+    msig+=sM.id+':'+(names[sM.id]||'?')+':'+(sM.connected?1:0)+':'+(sM.id===S.hostId?1:0)+':'+(A.armKick&&A.armKick.id===sM.id?1:0)+';';
+  }
+  if(list.__sig===msig) return;
+  list.__sig=msig;
+  list.innerHTML='';
   sorted.forEach(function(mem,i){
     const row=document.createElement('div'); row.className='mrow';
     const av=document.createElement('div'); av.className='av';
@@ -3996,6 +4102,11 @@ function reset(msg){
   stopAuto();
   S.ws=null; S.memberId=null; S.keys=null; S.code=null; S.roomId=null; S.roomName='';
   S.members=[]; S.hostId=null; S.connected=false; S.leaveCalled=false;
+  S._joinPending=false; S._joinedOnce=false;
+  A._probeAt=null; A.roomAppr=null; A.roomApprKnown=false;
+  var wb=$('whoBar'); if(wb){ wb.__sig=null; }
+  var il=$('infoMembers'); if(il){ il.__sig=null; }
+  var rs=$('roomSub'); if(rs){ rs.__txt=null; }
   for(const k in names) delete names[k];
   for(const k in shownMsgs) delete shownMsgs[k];
   $('msgs').innerHTML=''; $('typing').classList.remove('on');
@@ -4097,7 +4208,11 @@ function verifySecureState(){
 }
 
 function turnOnSecure(on){
-  if(typeof iAmHost==='function' && !iAmHost() && S.memberId){ toast(T.notHost,2400); return; }
+  /* Host kilidi YALNIZCA oda acikken gecerli. Oda disindayken bu bir
+     tercih/varsayilandir: kimse "host degilsin" uyarisi ALAMAZ.
+     (Onceki hata: basarisiz katilma denemesi sonrasi S.memberId bos kalmiyor,
+      oda kurma ekranindaki anahtarlar "Only the host" diyerek CALISMIYORDU.) */
+  if(roomVisible() && A.room && typeof iAmHost==='function' && !iAmHost()){ toast(T.notHost,2400); return; }
   ROOM_SET.secure=!!on;
   roomSecure=!!on;
   store.set('kyvora_secure', ROOM_SET.secure?'1':'0');            /* tercih (yeni odalar) */
@@ -4125,7 +4240,10 @@ function broadcastRoomSettings(){
   try{ aFullSync(); }catch(e){}
 }
 function adoptRoomSettings(appr, secure){
-  if(appr!==undefined && appr!==null){ roomApprove=!!appr; }
+  if(appr!==undefined && appr!==null){
+    roomApprove=!!appr;
+    A.roomAppr=!!appr; A.roomApprKnown=true;    /* katilan taraf hizli bekleme icin */
+  }
   if(secure!==undefined && secure!==null && secure!==ROOM_SET.secure){
     ROOM_SET.secure=!!secure;
     try{ applySecure(); }catch(e){}
@@ -4134,7 +4252,7 @@ function adoptRoomSettings(appr, secure){
   }
 }
 function turnOnApprove(on){
-  if(typeof iAmHost==='function' && !iAmHost() && S.memberId){ toast(T.notHost,2400); return; }
+  if(roomVisible() && A.room && typeof iAmHost==='function' && !iAmHost()){ toast(T.notHost,2400); return; }
   ROOM_SET.approve=!!on;
   store.set('kyvora_room_approve', ROOM_SET.approve?'1':'0');
   $('tglApprove').classList.toggle('on', ROOM_SET.approve);
@@ -4218,6 +4336,39 @@ function waitForKnock(){
       if(m && m.ok===false && m.to===S.memberId){ done=true; clearTimeout(to); clearInterval(iv); rej(new Error(T.knockDenied)); }
     };
     S.net.on('_knock',onDeny);
+  });
+}
+/* AKILLI ONAY BEKLEME:
+   - Onay paketi (mknockres) QoS0'da kaybolursa eski kod 95 SN TAKILIYORDU.
+   - Artik host'un kalp atisindaki "appr" bayragi biliniyorsa:
+       appr=false -> onay GEREKMIYOR: en fazla 2.5 sn (cevap gelirse ne ala).
+       appr=true  -> gercek onay bekleniyor: en fazla 60 sn, sonra net hata.
+   - Bayrak bilinmiyorsa 32 sn tavan; sonra host roster kontrolune birakilir.
+   Boylece "odaya girerken bekletiyor" sorunu kokten biter. */
+function waitForKnockSmart(){
+  if(S._knockGranted) return Promise.resolve(true);
+  return new Promise(function(res,rej){
+    var t0=aNow(), settled=false;
+    var fin=function(ok,err){
+      if(settled) return; settled=true;
+      clearInterval(iv);
+      if(ok) res(true); else rej(err||new Error(T.knockTimeout));
+    };
+    var iv=setInterval(function(){
+      if(S._knockGranted){ fin(true); return; }
+      if(S._knockDeniedByHost){
+        var e=new Error(T.joinRefused); e.definitive=true;
+        fin(false, e); return;
+      }
+      var waited=aNow()-t0;
+      var known=(typeof A.roomApprKnown!=='undefined' && A.roomApprKnown);
+      var appr=!!A.roomAppr;
+      if(known && !appr && waited>2500){ fin(true); return; }        /* onay yok: bekleme */
+      if(known && appr && waited>60000){ fin(false, new Error(T.knockTimeout)); return; }
+      if(!known && waited>32000){ fin(true); return; }               /* belirsiz: roster dogrular */
+    },250);
+    /* sert tavan: hicbir durumda 33 sn'den fazla bekleme */
+    setTimeout(function(){ fin(true); }, 33000);
   });
 }
 async function knockForEntry(){
@@ -4976,7 +5127,15 @@ $('btnMenu').onclick=function(){
     extra.onclick=function(){
       if(!iAmHost()){ toast(T.notHost,2600); return; }   // savunma: panel acilmaz
       $('sheetInfo').classList.remove('on');
-      turnOnSecure(ROOM_SET.secure); turnOnApprove(ROOM_SET.approve);
+      /* yan etkisiz acilis: yalnizca arayuzu senkronla (eskiden turnOn* cagrilari
+         yanlislikla ayarlari yeniden yaziyor/yeniden yayinliyordu) */
+      try{
+        $('tglSecure').classList.toggle('on', !!ROOM_SET.secure);
+        $('tglApprove').classList.toggle('on', !!ROOM_SET.approve);
+        $('optSecure').classList.toggle('on', !!ROOM_SET.secure);
+        $('optApprove').classList.toggle('on', !!ROOM_SET.approve);
+        paintSecureState();
+      }catch(e){}
       $('sheetRoomSet').classList.add('on');
     };
     var closeBtn=$('btnClose');
@@ -5143,10 +5302,34 @@ $('tglHideTyping').onclick=function(){
   if(PREF.hideTyping){ var t=$('typing'); if(t) t.classList.remove('on'); }
   toast(PREF.hideTyping?T.hideTypingOn:T.hideTypingOff,1600);
 };
-$('tglPrefSecure').onclick=function(){ PREF.secure=!PREF.secure; store.set('kyvora_secure',PREF.secure?'1':'0');
-  turnOnSecure(PREF.secure); paintPrefs(); };
-$('tglPrefApprove').onclick=function(){ PREF.approve=!PREF.approve; store.set('kyvora_approve',PREF.approve?'1':'0');
-  turnOnApprove(PREF.approve); paintPrefs(); };
+/* Tercih anahtarlari: YENI ODALAR icin varsayilandir. Her zaman calisir;
+   odadayken host isek o anki odaya da uygulanir. Misafirken sessizce
+   kaydedilir — "host degilsin" hatasi ASLA cikmaz. */
+$('tglPrefSecure').onclick=function(){
+  PREF.secure=!PREF.secure;
+  store.set('kyvora_secure', PREF.secure?'1':'0');
+  if(roomVisible() && A.room){
+    if(typeof iAmHost==='function' && iAmHost()) turnOnSecure(PREF.secure);
+  } else {
+    ROOM_SET.secure=PREF.secure;
+    roomSecure=PREF.secure;
+    store.set('kyvora_room_secure', PREF.secure?'1':'0');
+  }
+  paintPrefs();
+};
+$('tglPrefApprove').onclick=function(){
+  PREF.approve=!PREF.approve;
+  store.set('kyvora_approve', PREF.approve?'1':'0');
+  if(roomVisible() && A.room){
+    if(typeof iAmHost==='function' && iAmHost()) turnOnApprove(PREF.approve);
+  } else {
+    ROOM_SET.approve=PREF.approve;
+    store.set('kyvora_room_approve', PREF.approve?'1':'0');
+    try{ $('tglApprove').classList.toggle('on', ROOM_SET.approve);
+         $('optApprove').classList.toggle('on', ROOM_SET.approve); }catch(e){}
+  }
+  paintPrefs();
+};
 $('ringVol').oninput=function(){
   var v=parseInt(this.value,10)/100;
   setRingVolume(v);
@@ -5154,6 +5337,7 @@ $('ringVol').oninput=function(){
 };
 $('ringTest').onclick=function(){ ringOnce(true); };
 $('btnAppLang').onclick=function(){ renderLangList(); $('sheetLang').classList.add('on'); };
+$('btnServerCfg').onclick=function(){ $('sheetApp').classList.remove('on'); openSet(); };
 $('btnAppTerms').onclick=function(){ $('sheetApp').classList.remove('on'); showDisclaimer(); };
 $('btnAppClose').onclick=function(){ $('sheetApp').classList.remove('on'); };
 $('sheetApp').onclick=function(e){ if(e.target===$('sheetApp')) $('sheetApp').classList.remove('on'); };

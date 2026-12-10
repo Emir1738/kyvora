@@ -39,13 +39,13 @@ echo "› 3/7  aapt2 link (manifest + arsc)"
 "$BT/aapt2" link -o "$WORK/base.apk" -I "$PLATFORM" \
   --manifest "$SRC/AndroidManifest.xml" \
   --min-sdk-version 21 --target-sdk-version 34 \
-  --version-code 11 --version-name 1.0.0 \
+  --version-code 12 --version-name 1.0.1 \
   -A "$SRC/assets" \
   "$WORK/res.zip"
 
 echo "› 4/7  javac"
 find "$SRC/java" -name '*.java' > "$WORK/srcs.txt"
-"$JAVAC" -source 8 -target 8 -nowarn -bootclasspath "$PLATFORM" \
+"$JAVAC" -source 8 -target 8 -nowarn -encoding UTF-8 -bootclasspath "$PLATFORM" \
   -classpath "$PLATFORM" -d "$WORK/classes" @"$WORK/srcs.txt" 2>&1 | grep -v "^Note:" | tail -5 || true
 
 echo "› 5/7  d8 (dex)  [modern R8 — SDK 34 d8 JDK21 ile hatali]"

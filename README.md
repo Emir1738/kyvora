@@ -3,8 +3,8 @@
 **End-to-end encrypted · no accounts · RAM-only messenger**
 _16 languages · auto-detected from your device · English by default_
 
-**APK:** [`apk/DocMind-Kyvora.apk`](apk/DocMind-Kyvora.apk) · 313 KB · Android 5.0+ · imzalı (v1+v2+v3)
-Sürüm **1.0.0** (versionCode 11) · `com.docmind.kyvora` · **16 dil**
+**APK:** [`apk/DocMind-Kyvora.apk`](apk/DocMind-Kyvora.apk) · 346 KB · Android 5.0+ · imzalı (v1+v2+v3)
+Sürüm **1.0.1** (versionCode 12) · `com.docmind.kyvora` · **16 dil**
 
 **Slogan:** _Nothing to leak. Nothing to hand over._ — Sızdıracak bir şey yok. Teslim edecek bir şey yok.
 _Powered by **DocMind**_
@@ -298,7 +298,78 @@ aynı, yalnızca sürüm etiketi değişti.
 **APK:** 321.038 bayt, versionCode 11, versionName **1.0.0**, imza v1+v2+v3,
 paket `com.docmind.kyvora`.
 
+## v1.0.1 — Klonlar, bekletme, titreme ve ayarlar kökten düzeltildi
+
+### Şikâyetler
+1. "Odaya girerken çok bekletiyor."
+2. "Bizi sokmadığı hâlde odaya kullanıcı atıyor / listede beliriyor."
+3. "Tuşa spam atınca birden fazla aynı adlı kullanıcı giriyor (klonlanma)."
+4. "Titreme devam ediyor."
+5. "Ayarlar çalışmıyor."
+
+### Kök nedenler (hepsi ölçümlerle doğrulandı)
+1. **Yoklama hayaletleri:** `mjoin probe:1` paketleri alıcılarda **gerçek üye kaydı
+   oluşturuyordu.** Başarısız her katılma denemesi (otomatik 5 tekrar dâhil) aynı
+   isimden yeni bir hayalet bırakıyordu → hem host hem katılıncı 3-4 kopya "aynı
+   isim" görüyordu. Spam tıklama = her denemede yeni `memberId` = yeni klon.
+2. **Onay paketi kaybı = 95 saniye takılma:** `mknockres` (QoS 0) kaybolunca
+   `waitForKnock` **95 sn** boyunca asılıyordu; ardından 5 deneme × 12 sn yoklama
+   turları → "odaya girerken bekletiyor". Ayrıca yoklama hayaleti host listesinde
+   görününce host siliyor, katılıncı daha girmeden "atıldın" ekranı görüyordu.
+3. **Titreme:** her kalp atışında (5 sn) `applyMembers → renderSheet +
+   refreshBubbleNames + renderWhoBar + updateRoomSub` **tüm DOM'u yeniden
+   yazıyordu.** Ölçüm: 12 saniyede **6.487 DOM mutasyonu** (boş beklemede!).
+4. **Ayarlar:** (a) `turnOnSecure/turnOnApprove` host kontrolü oda dışındayken de
+   çalışıyordu → başarısız katılıma denemesinden sonra `S.memberId` boş kalmadığı
+   için "Odayı Aç" ekranındaki anahtarlar **"Only the host" diyerek kapanıyordu**;
+   (b) tercih anahtarları önce yazılıyor, sonra hata ile geri dönülüyordu (düğme
+   açık, ayar kapalı); (c) `btnSettings`'e **iki kez onclick** bağlanmıştı — son
+   bağlama kazandığı için "Sunucu" düğmesi yanlış paneli açıyordu.
+
+### Çözümler
+- **Yoklama artık üye oluşturmaz.** `probe` paketleri yalnızca "oda burada" cevabı
+  üretir (1,5 sn'de bir rate-limit'li `mhb`+`mstate`). Katılma ancak son `mjoin`
+  ile görünür olur.
+- **Katılma oturumunda tek kimlik:** başarısız denemeler yeni `memberId` üretmez;
+  kimlik ancak odaya tam girip çıkınca yenilenir. Spam tıklama artık klon yapamaz.
+- **Hayalet temizliği:** aynı isim etiketinden 90 sn sessiz eski kayıt gelirse
+  yenisiyle değiştirilir (çökme sonrası klon onarımı). Canlı aynı isimli ikinci
+  kişiye dokunulmaz.
+- **AkillI onay bekleme:** host'un `appr` bayrağı biliniyorsa — onay kapalıysa
+  en fazla **2,5 sn**, açıksa 60 sn. Bayrak bilinmiyorsa 32 sn tavan + roster
+  doğrulaması. **95 saniyelik takılma tamamen bitti.** Açık onay (`mknockres ok`)
+  roster'dan bağımsız kabul edilir.
+- **Red/engel KESİN hata:** tekrar denenmez, net mesaj 1 saniyeden kısa sürede
+  görünür. Genel tekrar sayısı 5 → 3.
+- **Katılma sırasında `mkick`:** "atıldın" ekranı yerine onay reddi sayılır.
+- **Titreme — kirli kontrollü render:** `renderWhoBar`, `refreshBubbleNames`,
+  `refreshSysNames`, `updateRoomSub`, `renderSheet` içerik **değişmedikçe DOM'a
+  dokunmaz**; `renderSheet` yalnızca panel açıkken çizilir. Ölçüm: 12 saniyede
+  **6.487 → 0** mutasyon.
+- **Ayarlar:** host kilidi yalnızca oda açıkken aranır; tercih anahtarları her
+  zaman çalışır ("yeni odalar için varsayilan" + host isen canlı uygulama);
+  `btnSettings` tek bağlamalı — "Ayarlar" merkezi açılır, içinden "Sunucu"
+  satırıyla bağlantı ayarlarına gidilir; açılışta anahtarlar doğru durumda çizilir.
+
+### Doğrulama (yerel broker + 4 sekme, Playwright)
+| Test | Önce | Sonra |
+|---|---|---|
+| Başarısız yoklamaların hayaleti (host listesi) | 3 hayalet "Veli" | **0** |
+| Katılanın kendi listesinde klon | 4 × "Veli" | **1** |
+| Katılma süresi (mutlu yol) | 1,69 sn | 1,45 sn |
+| Onay paketi kaybında giriş | 20 sn+ takılma (95 sn) | **3,6 sn** |
+| Katılma başarısızken ayar anahtarları | "Only the host" | **çalışıyor** |
+| Sunucu ayarlarına erişim | yanlış panel | **Ayarlar → Sunucu ✓** |
+| Boş beklemede DOM mutasyonu (12 sn) | 6.487 | **0** |
+| Misafir tercih anahtarı | hata toast'u | **çalışıyor** |
+
+Regresyon: mesajlaşma iki yönlü ✓ · yazıyor göstergesi ✓ · onaylı katılım
+(onayla/ret) ✓ · host atması ✓ · çıkış + taze kimlikle giriş ✓ · JS hatası yok ✓
+
+**APK:** 345.614 bayt, versionCode **12**, versionName **1.0.1**, imza v1+v2+v3.
+
 ---
+
 
 ## 🛠 Geliştirmeye devam etmek (sıfırdan derleme)
 
