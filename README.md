@@ -718,3 +718,38 @@ Uçtan uca 16/16 · ekran kilidi 3/3 · 16 dil ✓ · JS hatası yok.
 | Kilit açıldı (3 sn) | **0** | 0 |
 
 Toplam native çağrı: **10** (önce: her girişte 4+ tekrar).
+
+## Üye düşmesi / "odaya sokmuyor" düzeltmesi
+
+### Kök neden
+1. **Sessizlik = atılma.** 90 sn kalp atışı gelmezse üye "çevrimdışı" sayılıyor,
+   **10 dakika** sonra listeden **tamamen siliniyordu**. Telefon kısa süre uykuya
+   girince / ağ değiştirince kişi "atıldı" gibi görünüyordu.
+2. **Kendini geri koyma yoktu.** Kişi kendi listesinden düşmüşse bir daha
+   eklemiyordu → "beni içeri sokmuyor".
+3. **Host devri 12 saniyeydi.** İki kişi aynı anda kendini host ilan edip
+   listeyi birbirine karıştırabiliyordu.
+4. **Katılma tek denemeydi.** Ağ bir saniye aksarsa kullanıcı tekrar tekrar
+   "Katıl"a basmak zorunda kalıyordu.
+
+### Düzeltmeler
+- **Kimse sessizlik yüzünden atılmaz.** Üye yalnızca **kendisi ayrılırsa** veya
+  **host atarsa** çıkar. 10 dakika sessizlik → yalnızca "çevrimdışı" (gri).
+  Listedeki "silinme" süresi 10 dk → **1 saat**.
+- **Kendini onarma:** kişi kendi listesinde yoksa **sessizce geri ekler** ve
+  `mjoin(rejoin)` yayınlar — "atılmış" görüntüsü oluşmaz.
+- **Host devri 12 sn → 45 sn.** İki kişi aynı anda host olup listeyi bozamaz.
+- **Katılma otomatik tekrar:** 5 deneme, aralarda "Yeniden deneniyor (2/5)…"
+  yazar. Kullanıcı basmaya devam etmek zorunda kalmaz.
+
+### Doğrulama
+| Test | Sonuç |
+|---|---|
+| 4 kişi odaya girdi, 20 sn izlendi | ✓ kimse düşmedi, üye=4 sabit |
+| **10 dakika sessiz üye** (telefon uyudu) | ✓ listede kaldı, çevrimiçi, atılmadı |
+| Aynı anda 2 kişi katılma (yarış) | ✓ ikisi de girdi, üye=3 |
+| Aynı isimle 2 kişi | ✓ ikisi de girdi (karışmadı) |
+| Çıkıp tekrar girme (2 tur) | ✓ her turda girdi |
+| Uçtan uca 16 test | ✓ 16/16 |
+| Titreme (60 ms örnekleme) | ✓ bozuk kare 0 |
+| 16 dil × 232 anahtar | ✓ |
