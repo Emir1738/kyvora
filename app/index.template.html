@@ -3078,14 +3078,14 @@ async function autoOpen(mode){
   var maxSeqSeen=0, foundHost=null;
   var found=await new Promise(function(res){
     var done=false;
-    var to=setTimeout(function(){ if(!done){ done=true; res(false); } },12000);
+    var to=setTimeout(function(){ if(!done){ done=true; res(false); } },25000);
     S.net.send({t:'mjoin', from:S.memberId, name:sealed, tag:A.myTag, probe:1});
     /* onay istegini yoklamayi BEKLEMEDEN gonder: host daha erken gorsun.
        Onay kapaliysa host bunu yok sayar. */
     try{ aNetSend({t:'mknock', from:S.memberId, name:S.name, tag:A.myTag, wantEntry:1, early:1}); }catch(e){}
     var tick=setInterval(function(){
       aNetSend({t:'mjoin', from:S.memberId, name:sealed, tag:A.myTag, probe:1, seen:1});
-    }, 2500);
+    }, 1500);
     ['mhb','mjoin','mstate'].forEach(function(ev){
       S.net.on(ev,function(m){
         if(!m||!m.from||m.from===S.memberId) return;
@@ -3402,6 +3402,14 @@ $('btnDoJoin').onclick=async function(){
     if(done) break;
     if(i<MAX-1 && !definitive){
       try{ showErr('jErr', (T.joinRetry||'Trying again')+' ('+(i+1)+'/'+MAX+')…'); }catch(e){}
+      /* yari-olu baglantilari TEMIZLE: yeniden deneme gercekten yeni baglanti kursun */
+      try{
+        Object.keys(S.clients||{}).forEach(function(k){
+          try{ S.clients[k].end(true); }catch(e2){}
+          delete S.clients[k];
+        });
+        S.mqttOnline=false;
+      }catch(e){}
       try{ S._connectPromise=null; }catch(e){}
       await new Promise(function(r){ setTimeout(r, 1500); });
     }
@@ -3849,7 +3857,7 @@ function addBubble(o){
       const img=document.createElement('img');
       img.src='data:image/jpeg;base64,'+obj.d;
       img.className='onceimg';
-      img.onclick=function(){ showOneTime(obj.d, obj.c||''); };
+      img.onclick=function(){ showOneTime(obj.d, obj.c||'', o.mid||'', d); };
       d.appendChild(img);
       const tag=document.createElement('div');
       tag.className='oncetag';
@@ -3874,7 +3882,10 @@ function addBubble(o){
         wrap.setAttribute('data-burned','1');
         playVoice(obj.d, obj.s, wrap);
         var p=wrap.querySelector('.vplay'); if(p) p.click();
-        setTimeout(function(){ wrap.innerHTML='<span class="vtime">'+T.burned+'</span>'; }, (obj.s||3)*1000+800);
+        setTimeout(function(){
+          wrap.innerHTML='<span class="vtime">'+T.burned+'</span>';
+          try{ if(o.mid) S.ws.send(JSON.stringify({t:'del', mid:o.mid})); }catch(e){}
+        }, (obj.s||3)*1000+800);
       };
     } else {
       playVoice(obj.d, obj.s, wrap);
@@ -4390,8 +4401,9 @@ function waitForKnockSmart(){
       if(known && appr && waited>60000){ fin(false, new Error(T.knockTimeout)); return; }
       if(!known && waited>32000){ fin(true); return; }               /* belirsiz: roster dogrular */
     },250);
-    /* sert tavan: hicbir durumda 33 sn'den fazla bekleme */
-    setTimeout(function(){ fin(true); }, 33000);
+    /* NOT: eski kodda 33 sn'lik sert tavan VARDI ve "onayli" odalarda
+       kullanici HOST IZIN VERMEDEN "odaya katildi" goruyordu (erken giris).
+       Artik tavan yok: onayli odada karar gelene kadar beklenir. */
   });
 }
 async function knockForEntry(){
@@ -4486,7 +4498,7 @@ function openMsgActions(b){
 }
 
 /* ==================== ONE-TIME MEDIA ==================== */
-function showOneTime(imgData, caption){
+function showOneTime(imgData, caption, mid, bub){
   var ov=document.createElement('div');
   ov.id='burnOv';
   ov.style.cssText='position:fixed;inset:0;z-index:400;background:rgba(6,5,12,.985);display:flex;flex-direction:column;'+
@@ -4510,6 +4522,22 @@ function showOneTime(imgData, caption){
   };
   var burnNow=function(){
     try{ $('burnImg').src=''; $('burnImg').removeAttribute('src'); }catch(e){}
+    /* SOHBETTEKI KUCUK ONIZLEMEYI DE GERCEKTEN SIL: tekrar acilamaz olsun */
+    try{
+      if(bub){
+        var im=bub.querySelector('.onceimg'); if(im){ im.src=''; im.remove(); }
+        var tg=bub.querySelector('.oncetag'); if(tg) tg.remove();
+        if(!bub.querySelector('.burned')){
+          var bd=document.createElement('div');
+          bd.className='tx burned';
+          bd.style.cssText='opacity:.6;font-size:12px';
+          bd.textContent='✓ '+T.burned;
+          bub.appendChild(bd);
+        }
+      }
+    }catch(e){}
+    /* KARSITARAFINDA da silinsin: herkes silme protokolu */
+    try{ if(mid) S.ws.send(JSON.stringify({t:'del', mid:mid})); }catch(e){}
     ov.innerHTML='<div style="text-align:center;color:#8e8ba8;font-size:14px"><div style="font-size:30px;margin-bottom:10px">✓</div>'+T.burned+'</div>';
     setTimeout(function(){ ov.remove(); },1200);
   };
@@ -4936,23 +4964,44 @@ $('callSwap').onclick=async function(){
   }
 };
 
+/* IZIN AKISI: izin verilmemisse sistem izin penceresini ac ve kullanici
+   izin verene kadar kisa araliklarla tekrar dene. Boylece "arama baslat"
+   diyen kisiye telefon IZIN SORAR; izin verilmeden arama sessizce olmez. */
+function askMediaPerms(){
+  try{ if(window.KyvoraNative && window.KyvoraNative.requestMediaPerms) window.KyvoraNative.requestMediaPerms(); }catch(e){}
+}
+async function gumPerm(c){
+  askMediaPerms();
+  for(var i=0;i<10;i++){
+    try{ return await navigator.mediaDevices.getUserMedia(c); }
+    catch(e){
+      var n=e&&e.name;
+      if(n!=='NotAllowedError' && n!=='PermissionDeniedError' && n!=='SecurityError') throw e;
+      askMediaPerms();
+      if(i>=9) throw e;
+      await new Promise(function(r){ setTimeout(r,1500); });
+    }
+  }
+}
 async function makePC(peerId, video){
   var stream;
   if(video){
     try{
-      stream=await navigator.mediaDevices.getUserMedia({
+      stream=await gumPerm({
         audio:true,
         video:{facingMode:CALL.swapFacing||'user', width:{ideal:1280}, height:{ideal:720}}
       });
       CALL.video=true; CALL.camOn=true;
     }catch(e){
-      /* kamera yok / izin yok: SESLE devam et — arama yarida kalmaz, hata verilir */
-      stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      /* kamera yok / izin yok: SESLE devam et — arama yarida kalmaz */
+      try{
+        stream=await gumPerm({audio:true});
+      }catch(e2){ throw e2; }
       CALL.camOn=false; CALL.video=false;
       setTimeout(function(){ toast(T.camDenied,3400); },400);
     }
   } else {
-    stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    stream=await gumPerm({audio:true});
   }
   CALL.local=stream;
   var pc=new RTCPeerConnection({iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]});
@@ -5029,6 +5078,7 @@ function startCall(video){
   if(S.locked){ toast(T.locked); return; }
   if(Date.now()-CALL.lastTry < 15000){ toast(T.callSpam); return; }   /* spam kilidi */
   CALL.lastTry=Date.now();
+  askMediaPerms();          /* izin verilmemisse sistem izin penceresini ac */
   CALL.wantVideo=!!video;
   if(video) CALL.swapFacing='user';
   nativeCallMode(true, S.name);
@@ -5046,6 +5096,7 @@ function startCall(video){
 /* karsilasan kabul eder */
 async function answerCall(fromId){
   stopRing();
+  askMediaPerms();          /* izin verilmemisse sistem izin penceresini ac */
   CALL.role='callee'; CALL.peer=fromId; CALL.ringing=false;
   clearTimeout(CALL.ringTimer);
   showCallUI('active', nameOf(fromId));

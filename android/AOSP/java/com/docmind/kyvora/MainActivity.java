@@ -263,7 +263,10 @@ public class MainActivity extends Activity {
     private void askMicPermission() {
         if (Build.VERSION.SDK_INT < 23) return;
         try {
+            /* Mikrofon VEYA kamera verilmemisse ikisini de iste. */
             if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED
+                    || checkSelfPermission(android.Manifest.permission.CAMERA)
                     != android.content.pm.PackageManager.PERMISSION_GRANTED) {
                 requestPermissions(new String[]{
                         android.Manifest.permission.RECORD_AUDIO,
@@ -550,6 +553,17 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean inCall() {
             return audioMode == AudioManager.MODE_IN_COMMUNICATION;
+        }
+
+        /** JS tarafindan izin istegi: mikrofon/kamera verilmemisse SISTEM
+         *  izin penceresini acar ("izin vermediyse izin istesin"). */
+        @JavascriptInterface
+        public void requestMediaPerms() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    try { askMicPermission(); } catch (Exception ignored) {}
+                }
+            });
         }
 
         /** Arama baslarken hoparlor/ahize modunu ayarla, bitince birak. */

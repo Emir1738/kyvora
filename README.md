@@ -390,6 +390,18 @@ Regresyon: mesajlaşma iki yönlü ✓ · yazıyor göstergesi ✓ · onaylı ka
 - **Kabul edilmiş arama kendini öldürüyordu:** "cevapsız" zamanlayıcısı (35 sn)
   kabul geldiğinde iptal edilmiyordu; yavaş açılan kamerada arama kabul
   edilmişken kapanıyordu. Artık kabul anında iptal ediliyor.
+- **Katılma (join) hataları:**
+  - Onaylı odalarda kullanıcı **host izin vermeden** "odaya katıldı" görüyordu
+  (33 sn'lik erken-tavan kaldırıldı; karar gelene kadar beklenir).
+  - Ağ yavaşken "Yeniden deneniyor…" döngüsüyle giriş yapılamıyordu: yoklama
+  penceresi 12 sn → 25 sn, tekrar aralığı 2,5 sn → 1,5 sn; her yeniden denemede
+  yarım kalmış bağlantılar temizlenip gerçekten yeni bağlantı kuruluyor.
+- **Tek kullanımlık medya gerçekten siliniyor:** açılıp bakılan görsel/ ses
+  artık sohbetten de kalkıyor ve karşı tarafta da siliniyor (önceki hata:
+  "silindi" dese de küçük önizleme kalıyor ve tekrar açılabiliyordu).
+- **İzinler:** mikrofon/kamera izni verilmemişse arama başlat/kabul et anında
+  **sistem izin penceresi açılıyor** ve izin verilene kadar kısa aralıklarla
+  tekrar soruluyor; izin verilirse arama kaldığı yerden sürüyor.
 - **Video bayrağı sinyal katmanında kayboluyordu:** `video` işareti artık tüm
   yönlendirme noktalarında (auto mod fan-out, sunucu modu, relay) eksiksiz taşınıyor.
 - **Sunucu modunda arama sinyalleri hiç çalışmıyordu:** relay `server.js`'e
