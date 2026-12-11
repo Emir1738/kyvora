@@ -10,6 +10,7 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
@@ -40,11 +41,11 @@
             </intent-filter>
         </activity>
 
-        <!-- Arama arka planda da sursun: mikrofon ve ag erisimi kesilmesin -->
+        <!-- Arama arka planda da sursun: mikrofon, kamera ve ag erisimi kesilmesin -->
         <service
             android:name=".CallService"
             android:exported="false"
-            android:foregroundServiceType="microphone"
+            android:foregroundServiceType="microphone|camera"
             android:stopWithTask="false" />
     </application>
 </manifest>

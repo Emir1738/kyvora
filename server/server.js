@@ -208,6 +208,11 @@ function handle(ws, m) {
     case 'join':   return onJoin(ws, m);
     case 'msg':    return onMsg(ws, m);
     case 'typing': return onTyping(ws, m);
+    case 'call':   return onCall(ws, m);
+    case 'knock':  return onKnock(ws, m);
+    case 'knockres': return onKnockRes(ws, m);
+    case 'kick':   return onKick(ws, m);
+    case 'del':    return onDel(ws, m);
     case 'act':    return onActivity(ws);
     case 'leave':  return onLeave(ws);
     case 'close':  return onClose(ws);
@@ -338,6 +343,74 @@ function onTyping(ws, m) {
   if (!me) return;
   room.lastHostActivity = now();
   broadcast(room, { t: 'typing', from: me.id, on: !!m.on, ts: now() }, ws);
+}
+
+/* WebRTC arama sinyalleri (offer/answer/ice/accept/deny/bye/busy).
+   Sunucu yalnizca tasir; SDP icerigi de sifreli degilse de sunucu saklamaz.
+   video bayragi tasinir: goruntulu arama / sesli arama ayrimi icin. */
+function onCall(ws, m) {
+  const room = ws.meta && rooms.get(ws.meta.roomId);
+  if (!room) return;
+  const me = room.members.get(ws.meta.memberId);
+  if (!me) return;
+  room.lastHostActivity = now();
+  broadcast(room, {
+    t: 'call',
+    kind: m.kind,
+    from: me.id,
+    name: m.name,
+    sdp: m.sdp || null,
+    cand: m.cand || null,
+    to: m.to || null,
+    video: m.video || 0,
+    ts: now(),
+  }, ws);
+}
+
+/* Onayli katilim istegi: host'a gosterilir, digerleri yok sayar. */
+function onKnock(ws, m) {
+  const room = ws.meta && rooms.get(ws.meta.roomId);
+  if (!room) return;
+  const me = room.members.get(ws.meta.memberId);
+  if (!me) return;
+  room.lastHostActivity = now();
+  broadcast(room, { t: 'knock', from: me.id, name: m.name, tag: m.tag || null, ts: now() }, ws);
+}
+
+/* Onay cevabi: yalnizca host onaylar; hedefe gider. */
+function onKnockRes(ws, m) {
+  const room = ws.meta && rooms.get(ws.meta.roomId);
+  if (!room) return;
+  const me = room.members.get(ws.meta.memberId);
+  if (!me) return;
+  if (me.id !== room.hostId && !m.banned) return;   // host disindan onay yok
+  broadcast(room, {
+    t: 'knockres', from: me.id, to: m.to || null,
+    ok: !!m.ok, banned: m.banned || 0, tag: m.tag || null, ts: now(),
+  }, ws);
+}
+
+/* Uye atma: yalnizca host. Hedefe 'kicked', listeye guncelleme gider. */
+function onKick(ws, m) {
+  const room = ws.meta && rooms.get(ws.meta.roomId);
+  if (!room) return;
+  const me = room.members.get(ws.meta.memberId);
+  if (!me || me.id !== room.hostId) return;
+  const target = room.members.get(m.target);
+  if (!target) return;
+  try { if (target.ws && target.ws.readyState === 1) target.ws.send(JSON.stringify({ t: 'kicked', by: me.id, ts: now() })); } catch (_) {}
+  room.members.delete(target.id);
+  broadcast(room, { t: 'sys', kind: 'left', memberId: target.id, ts: now() });
+  broadcast(room, roster(room));
+}
+
+/* Mesaj silme: herkesten kaldir. */
+function onDel(ws, m) {
+  const room = ws.meta && rooms.get(ws.meta.roomId);
+  if (!room) return;
+  const me = room.members.get(ws.meta.memberId);
+  if (!me) return;
+  broadcast(room, { t: 'del', from: me.id, mid: m.mid, ts: now() }, ws);
 }
 
 function onActivity(ws) {

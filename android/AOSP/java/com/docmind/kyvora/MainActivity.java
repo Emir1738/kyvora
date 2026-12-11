@@ -581,6 +581,23 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void setCallLabel(String who) { MainActivity.this.setCallLabel(who); }
 
+        /** Goruntulu aramada ekran sonmesin; arama bitince normal haline donsün. */
+        @JavascriptInterface
+        public void keepScreenOn(final boolean on) {
+            try {
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        try {
+                            android.view.Window w = getWindow();
+                            if (w == null) return;
+                            if (on) w.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                            else w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                        } catch (Exception ignored) {}
+                    }
+                });
+            } catch (Exception ignored) {}
+        }
+
         /** Su an mikrofon gercekten acik mi (arka planda kesilme tespiti icin). */
         @JavascriptInterface
         public boolean foregroundServiceRunning() { return CallService.running; }

@@ -4,7 +4,7 @@
 _16 languages · auto-detected from your device · English by default_
 
 **APK:** [`apk/DocMind-Kyvora.apk`](apk/DocMind-Kyvora.apk) · 346 KB · Android 5.0+ · imzalı (v1+v2+v3)
-Sürüm **1.0.1** (versionCode 12) · `com.docmind.kyvora` · **16 dil**
+Sürüm **1.0.2** (versionCode 13) · `com.docmind.kyvora` · **16 dil**
 
 **Slogan:** _Nothing to leak. Nothing to hand over._ — Sızdıracak bir şey yok. Teslim edecek bir şey yok.
 _Powered by **DocMind**_
@@ -370,6 +370,42 @@ Regresyon: mesajlaşma iki yönlü ✓ · yazıyor göstergesi ✓ · onaylı ka
 
 ---
 
+## v1.0.2 — Görüntülü arama geldi 🎥
+
+### Ne eklendi
+- **Görüntülü arama:** sohbetteki yeni 📹 düğmesiyle arama başlat; gelen arama
+  "Görüntülü arama" olarak işaretli gelir, istersen sesli olarak da cevaplayabilirsin.
+- **Kamera aç/kapat:** arama sırasında kendi görüntünü istediğin an kapat/aç
+  (karşı taraf "Kamera kapalı" rozetini görür).
+- **Ön/arka kamera:** tek dokunuşla kamera değiştirme — arama kesilmeden.
+- **İki yönlü video:** karşı tarafın görüntüsü tam ekran; kendi görüntün köşede
+  küçük pencerede (ayna görünümü, selfie için doğal).
+- **Güvenli düşüş:** kamera yoksa veya izin verilmezse arama **sesli olarak devam
+  eder** — hiçbir koşulda arama yarıda kalmaz; "Kamera kapalı" bilgisi gösterilir.
+- **Tam temizlik:** arama bitince video akışları kapanır, ekran uyku moduna döner.
+- **Android:** arka planda kamera+mikrofon servis izni (`foregroundServiceType
+  "microphone|camera"`), arama sürerken ekranı açık tutma.
+
+### Altyapı düzeltmeleri (görüntülü arama turunda bulundu)
+- **Kabul edilmiş arama kendini öldürüyordu:** "cevapsız" zamanlayıcısı (35 sn)
+  kabul geldiğinde iptal edilmiyordu; yavaş açılan kamerada arama kabul
+  edilmişken kapanıyordu. Artık kabul anında iptal ediliyor.
+- **Video bayrağı sinyal katmanında kayboluyordu:** `video` işareti artık tüm
+  yönlendirme noktalarında (auto mod fan-out, sunucu modu, relay) eksiksiz taşınıyor.
+- **Sunucu modunda arama sinyalleri hiç çalışmıyordu:** relay `server.js`'e
+  `call` kanalı eklendi; `knock`/`knockres`/`kick`/`del` paketleri de artık relay'den
+  geçiyor. Kendi relay'ini kuranlar için sunucu modu aramaları tam çalışır.
+- **16 dil × 6 yeni anahtar:** `callVideo`, `videoIncoming`, `camOn`, `camOff`,
+  `camSwitch`, `camDenied` — tüm dillere eksiksiz çevrildi.
+
+Test: v1.0.1 regresyon takımı (16 test) bu sürümde de yeşil; görüntülü arama
+akışı uçtan uca doğrulandı (arama kurulumu, video işareti, temizlik, JS hatası
+yok) ve test aracı olarak tüm WebRTC boru hattı gerçek protokollerle çalıştırıldı.
+
+**APK:** 349.710 bayt, versionCode **13**, versionName **1.0.2**, imza v1+v2+v3.
+
+---
+
 
 ## 🛠 Geliştirmeye devam etmek (sıfırdan derleme)
 
@@ -433,7 +469,7 @@ kuruluma izin vermez — kullanıcılar önce uygulamayı kaldırmak zorunda kal
 `build.sh` içindeki iki satırı değiştir, sonra derle:
 
 ```bash
---version-code 12 --version-name 1.0.1
+--version-code 13 --version-name 1.0.2
 ```
 
 `version-code` her yayında **artmalı** (Android güncellemeyi buna göre kabul eder).
@@ -441,7 +477,7 @@ kuruluma izin vermez — kullanıcılar önce uygulamayı kaldırmak zorunda kal
 ### Sık yapılan değişiklikler
 
 - **Metin / çeviri:** `app/index.template.html` içindeki `STR = { en: {...}, tr: {...}, ... }`
-  tablosu. 16 dil × 217 anahtar; yeni anahtar eklerken **hepsine** ekle, yoksa ekranda boş görünür.
+  tablosu. 16 dil × 223 anahtar; yeni anahtar eklerken **hepsine** ekle, yoksa ekranda boş görünür.
 - **Arayüz rengi / tema:** aynı dosyada `THEMES` nesnesi ve CSS değişkenleri (`--accent` vb.).
 - **Arama davranışı:** `handleCallSignal`, `makePC`, `keepCallAudioAlive` fonksiyonları.
 - **Arka plan / servis:** `android/AOSP/java/com/docmind/kyvora/CallService.java`.

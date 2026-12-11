@@ -39,7 +39,7 @@ echo "› 3/7  aapt2 link (manifest + arsc)"
 "$BT/aapt2" link -o "$WORK/base.apk" -I "$PLATFORM" \
   --manifest "$SRC/AndroidManifest.xml" \
   --min-sdk-version 21 --target-sdk-version 34 \
-  --version-code 12 --version-name 1.0.1 \
+  --version-code 13 --version-name 1.0.2 \
   -A "$SRC/assets" \
   "$WORK/res.zip"
 

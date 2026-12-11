@@ -201,6 +201,16 @@
   #callOverlay{position:fixed;inset:0;z-index:300;display:none;flex-direction:column;
     background:linear-gradient(180deg,#12101f,#0B0A14);padding:calc(env(safe-area-inset-top) + 30px) 24px calc(env(safe-area-inset-bottom) + 30px)}
   #callOverlay.on{display:flex}
+  #callStage{position:relative;flex:1;min-height:0;display:none;margin:10px 0;border-radius:16px;overflow:hidden;background:#000}
+  #callStage.on{display:block}
+  #remoteVideo{width:100%;height:100%;object-fit:cover;background:#000;display:block}
+  #localVideo{position:absolute;right:10px;top:10px;width:30%;max-width:130px;aspect-ratio:9/16;max-height:44%;
+    border-radius:12px;object-fit:cover;background:#1c1c22;border:1px solid rgba(255,255,255,.28);
+    transform:scaleX(-1);z-index:2}
+  #localVideo.camoff{display:none}
+  #callOverlay.vid .call-av{display:none}
+  #callOverlay.vid .call-name{font-size:15px}
+  #callOverlay.vid .call-sub{font-size:11.5px;opacity:.85}
   #callBanner{display:none;margin:0 0 10px;padding:10px 14px;border-radius:11px;font-size:12.5px;
     background:rgba(251,191,36,.14);border:1px solid rgba(251,191,36,.3);color:#F5DFA8;text-align:center}
   #callBanner.on{display:block}
@@ -527,6 +537,7 @@
         <span id="roomTitle"></span>
         <span><i class="dot" id="connDot"></i><span id="roomSub"></span></span>
       </div>
+      <button class="ibtn" id="btnCallVideo" title="video call"><svg viewBox="0 0 24 24"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></button>
       <button class="ibtn" id="btnCallTop" title="call"><svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg></button>
       <button class="ibtn" id="btnMenu"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.3" fill="currentColor" stroke="none"/></svg></button>
     </div>
@@ -702,6 +713,10 @@
     <div class="call-name" id="callName"></div>
     <div class="call-sub" id="callSub"></div>
     <div id="callBanner"></div>
+    <div id="callStage">
+      <video id="remoteVideo" autoplay playsinline></video>
+      <video id="localVideo" autoplay playsinline muted></video>
+    </div>
   </div>
   <div class="call-btns">
     <button class="c-no" id="callDecline" data-i18n="decline"></button>
@@ -715,6 +730,14 @@
     <button id="callMic" class="ctool" title="mute">
       <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
       <span data-i18n="mute"></span>
+    </button>
+    <button id="callCam" class="ctool" title="camera">
+      <svg viewBox="0 0 24 24"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+      <span id="callCamLbl"></span>
+    </button>
+    <button id="callSwap" class="ctool" title="switch camera">
+      <svg viewBox="0 0 24 24"><path d="M20 9a8 8 0 1 0 1.5 6"/><path d="M20 4v5h-5"/></svg>
+      <span data-i18n="camSwitch"></span>
     </button>
   </div>
   <div class="call-btns" style="margin-top:10px;display:none" id="callHangWrap">
@@ -827,7 +850,7 @@ const STR = {
     deleteRoom:'Delete this room', deleteRoomNote:'Deletes the room for everyone instantly. All messages are erased from every device.',
     deleteForAll:'Delete for everyone', decline:'Decline', accept:'Accept', endCall:'End call', knockIncoming:'{n} wants to join',
     allow:'Allow', deny:'Deny', knockWait:'Waiting for the host to approve…', knockDenied:'The host declined your request.',
-    knockTimeout:'No answer from the host.', callTitle:'Voice call', callOutgoing:'Calling…', callIncoming:'Incoming call…',
+    knockTimeout:'No answer from the host.', callTitle:'Voice call', callOutgoing:'Calling…', callIncoming:'Incoming call…', callVideo:'Video call', videoIncoming:'Incoming video call…', camOn:'Camera on', camOff:'Camera off', camSwitch:'Switch camera', camDenied:'Camera unavailable — continuing with audio',
     callBusy:'Someone is already calling.', callEnded:'Call ended', callNoAnswer:'No answer', callUnsupported:'Voice calls are not supported on this device.',
     callSpam:'Please wait a moment before calling again.', micDenied:'Microphone permission denied.', holdToRecord:'Hold to record',
     recording:'Recording…', releaseToSend:'Release to send', voiceMessage:'Voice message', burnOnce:'ONE-TIME', burned:'Opened once — deleted',
@@ -899,7 +922,7 @@ const STR = {
     deleteRoom:'Odayı sil', deleteRoomNote:'Odayı herkes için anında siler. Tüm mesajlar her cihazdan silinir.', deleteForAll:'Herkesten sil',
     decline:'Reddet', accept:'Kabul', endCall:'Aramayı bitir', knockIncoming:'{n} katılmak istiyor', allow:'İzin ver',
     deny:'Reddet', knockWait:'Host’un onayı bekleniyor…', knockDenied:'Host isteğini reddetti.', knockTimeout:'Host’tan yanıt gelmedi.',
-    callTitle:'Sesli arama', callOutgoing:'Aranıyor…', callIncoming:'Gelen arama…', callBusy:'Şu anda biri arıyor.',
+    callTitle:'Sesli arama', callOutgoing:'Aranıyor…', callIncoming:'Gelen arama…', callVideo:'Görüntülü arama', videoIncoming:'Görüntülü arama geliyor…', camOn:'Kamera açık', camOff:'Kamera kapalı', camSwitch:'Kamerayı değiştir', camDenied:'Kamera kullanılamıyor — sesle devam ediyor', callBusy:'Şu anda biri arıyor.',
     callEnded:'Arama bitti', callNoAnswer:'Yanıt yok', callUnsupported:'Bu cihazda sesli arama desteklenmiyor.', callSpam:'Tekrar aramak için biraz bekle.',
     micDenied:'Mikrofon izni verilmedi.', holdToRecord:'Kayıt için basılı tut', recording:'Kaydediliyor…', releaseToSend:'Bırakınca gönder',
     voiceMessage:'Sesli mesaj', burnOnce:'TEK KULLANIM', burned:'Bir kez açıldı — silindi', viewOnce:'Bir kez görüntüle',
@@ -973,7 +996,7 @@ const STR = {
     deleteRoom:'Eliminar esta sala', deleteRoomNote:'Elimina la sala para todos al instante. Todos los mensajes se borran de cada dispositivo.',
     deleteForAll:'Eliminar para todos', decline:'Rechazar', accept:'Aceptar', endCall:'Colgar', knockIncoming:'{n} quiere entrar',
     allow:'Permitir', deny:'Denegar', knockWait:'Esperando la aprobación del anfitrión…', knockDenied:'El anfitrión rechazó tu solicitud.',
-    knockTimeout:'El anfitrión no respondió.', callTitle:'Llamada de voz', callOutgoing:'Llamando…', callIncoming:'Llamada entrante…',
+    knockTimeout:'El anfitrión no respondió.', callTitle:'Llamada de voz', callOutgoing:'Llamando…', callIncoming:'Llamada entrante…', callVideo:'Videollamada', videoIncoming:'Videollamada entrante…', camOn:'Cámara activada', camOff:'Cámara desactivada', camSwitch:'Cambiar cámara', camDenied:'Cámara no disponible — se continúa con audio',
     callBusy:'Alguien ya está llamando.', callEnded:'Llamada finalizada', callNoAnswer:'Sin respuesta', callUnsupported:'Este dispositivo no admite llamadas de voz.',
     callSpam:'Espera un momento antes de volver a llamar.', micDenied:'Permiso de micrófono denegado.', holdToRecord:'Mantén para grabar',
     recording:'Grabando…', releaseToSend:'Suelta para enviar', voiceMessage:'Nota de voz', burnOnce:'UN SOLO USO', burned:'Abierto una vez — eliminado',
@@ -1051,7 +1074,7 @@ const STR = {
     deleteRoom:'Supprimer cette salle', deleteRoomNote:'Supprime la salle pour tous instantanément. Tous les messages sont effacés de chaque appareil.',
     deleteForAll:'Supprimer pour tous', decline:'Refuser', accept:'Accepter', endCall:'Raccrocher', knockIncoming:'{n} veut entrer',
     allow:'Autoriser', deny:'Refuser', knockWait:'En attente de l’hôte…', knockDenied:'L’hôte a refusé ta demande.',
-    knockTimeout:'Aucune réponse de l’hôte.', callTitle:'Appel vocal', callOutgoing:'Appel…', callIncoming:'Appel entrant…',
+    knockTimeout:'Aucune réponse de l’hôte.', callTitle:'Appel vocal', callOutgoing:'Appel…', callIncoming:'Appel entrant…', callVideo:'Appel vidéo', videoIncoming:'Appel vidéo entrant…', camOn:'Caméra activée', camOff:'Caméra désactivée', camSwitch:'Changer de caméra', camDenied:'Caméra indisponible — appel audio poursuivi',
     callBusy:'Quelqu’un appelle déjà.', callEnded:'Appel terminé', callNoAnswer:'Pas de réponse', callUnsupported:'Les appels vocaux ne sont pas pris en charge sur cet appareil.',
     callSpam:'Attends un instant avant de rappeler.', micDenied:'Autorisation micro refusée.', holdToRecord:'Maintiens pour enregistrer',
     recording:'Enregistrement…', releaseToSend:'Relâche pour envoyer', voiceMessage:'Note vocale', burnOnce:'USAGE UNIQUE',
@@ -1128,7 +1151,7 @@ const STR = {
     deleteRoom:'Diesen Raum löschen', deleteRoomNote:'Löscht den Raum sofort für alle. Alle Nachrichten werden von jedem Gerät entfernt.',
     deleteForAll:'Für alle löschen', decline:'Ablehnen', accept:'Annehmen', endCall:'Auflegen', knockIncoming:'{n} möchte beitreten',
     allow:'Zulassen', deny:'Ablehnen', knockWait:'Warte auf die Freigabe des Hosts…', knockDenied:'Der Host hat deine Anfrage abgelehnt.',
-    knockTimeout:'Keine Antwort vom Host.', callTitle:'Sprachanruf', callOutgoing:'Rufe an…', callIncoming:'Eingehender Anruf…',
+    knockTimeout:'Keine Antwort vom Host.', callTitle:'Sprachanruf', callOutgoing:'Rufe an…', callIncoming:'Eingehender Anruf…', callVideo:'Videoanruf', videoIncoming:'Eingehender Videoanruf…', camOn:'Kamera an', camOff:'Kamera aus', camSwitch:'Kamera wechseln', camDenied:'Kamera nicht verfügbar — Audio geht weiter',
     callBusy:'Jemand telefoniert bereits.', callEnded:'Anruf beendet', callNoAnswer:'Keine Antwort', callUnsupported:'Sprachanrufe werden auf diesem Gerät nicht unterstützt.',
     callSpam:'Warte einen Moment, bevor du erneut anrufst.', micDenied:'Mikrofonzugriff verweigert.', holdToRecord:'Zum Aufnehmen halten',
     recording:'Aufnahme…', releaseToSend:'Zum Senden loslassen', voiceMessage:'Sprachnachricht', burnOnce:'EINMALIG',
@@ -1201,7 +1224,7 @@ const STR = {
     deleteRoomNote:'يحذف الغرفة للجميع فورًا. تُمسح كل الرسائل من كل جهاز.', deleteForAll:'حذف للجميع', decline:'رفض',
     accept:'قبول', endCall:'إنهاء المكالمة', knockIncoming:'{n} يريد الانضمام', allow:'السماح', deny:'منع', knockWait:'بانتظار موافقة المضيف…',
     knockDenied:'رفض المضيف طلبك.', knockTimeout:'لا رد من المضيف.', callTitle:'مكالمة صوتية', callOutgoing:'جارٍ الاتصال…',
-    callIncoming:'مكالمة واردة…', callBusy:'هناك من يتصل بالفعل.', callEnded:'انتهت المكالمة', callNoAnswer:'لا رد',
+    callIncoming:'مكالمة واردة…', callVideo:'مكالمة فيديو', videoIncoming:'مكالمة فيديو واردة…', camOn:'الكاميرا مفتوحة', camOff:'الكاميرا مغلقة', camSwitch:'تبديل الكاميرا', camDenied:'الكاميرا غير متاحة — نكمل بالصوت', callBusy:'هناك من يتصل بالفعل.', callEnded:'انتهت المكالمة', callNoAnswer:'لا رد',
     callUnsupported:'المكالمات الصوتية غير مدعومة على هذا الجهاز.', callSpam:'انتظر قليلًا قبل الاتصال مرة أخرى.', micDenied:'تم رفض إذن الميكروفون.',
     holdToRecord:'اضغط باستمرار للتسجيل', recording:'جارٍ التسجيل…', releaseToSend:'اترك للإرسال', voiceMessage:'رسالة صوتية',
     burnOnce:'استخدام واحد', burned:'فُتحت مرة — تم الحذف', viewOnce:'عرض مرة واحدة', listenOnce:'استماع مرة واحدة',
@@ -1273,7 +1296,7 @@ const STR = {
     deleteRoom:'Удалить эту комнату', deleteRoomNote:'Мгновенно удаляет комнату для всех. Все сообщения стираются с каждого устройства.',
     deleteForAll:'Удалить для всех', decline:'Отклонить', accept:'Принять', endCall:'Завершить', knockIncoming:'{n} хочет войти',
     allow:'Разрешить', deny:'Запретить', knockWait:'Ожидание одобрения хоста…', knockDenied:'Хост отклонил ваш запрос.',
-    knockTimeout:'Хост не ответил.', callTitle:'Голосовой вызов', callOutgoing:'Вызов…', callIncoming:'Входящий вызов…',
+    knockTimeout:'Хост не ответил.', callTitle:'Голосовой вызов', callOutgoing:'Вызов…', callIncoming:'Входящий вызов…', callVideo:'Видеозвонок', videoIncoming:'Входящий видеозвонок…', camOn:'Камера включена', camOff:'Камера выключена', camSwitch:'Сменить камеру', camDenied:'Камера недоступна — продолжаем со звуком',
     callBusy:'Кто-то уже звонит.', callEnded:'Вызов завершён', callNoAnswer:'Нет ответа', callUnsupported:'Голосовые вызовы не поддерживаются на этом устройстве.',
     callSpam:'Подождите немного перед повторным вызовом.', micDenied:'Доступ к микрофону запрещён.', holdToRecord:'Удерживайте для записи',
     recording:'Запись…', releaseToSend:'Отпустите для отправки', voiceMessage:'Голосовое сообщение', burnOnce:'ОДНОРАЗОВОЕ',
@@ -1334,7 +1357,7 @@ const STR = {
     approveJoin:'审批加入', approveJoinNote:'新成员需要房主批准后才能进入。', approveJoinShort:'房主审批每位想加入的人', optNote:'两项都可以稍后在房间设置中更改。',
     deleteRoom:'删除此房间', deleteRoomNote:'立即为所有人删除房间。所有消息都会从每台设备上清除。', deleteForAll:'为所有人删除', decline:'拒绝', accept:'接听',
     endCall:'挂断', knockIncoming:'{n} 想加入', allow:'允许', deny:'拒绝', knockWait:'正在等待房主批准…', knockDenied:'房主拒绝了你的请求。', knockTimeout:'房主没有回应。',
-    callTitle:'语音通话', callOutgoing:'正在呼叫…', callIncoming:'来电…', callBusy:'已经有人在通话。', callEnded:'通话已结束', callNoAnswer:'无人接听',
+    callTitle:'语音通话', callOutgoing:'正在呼叫…', callIncoming:'来电…', callVideo:'视频通话', videoIncoming:'视频通话来电…', camOn:'摄像头开', camOff:'摄像头关', camSwitch:'切换摄像头', camDenied:'摄像头不可用 — 继续语音', callBusy:'已经有人在通话。', callEnded:'通话已结束', callNoAnswer:'无人接听',
     callUnsupported:'此设备不支持语音通话。', callSpam:'请稍后再呼叫。', micDenied:'麦克风权限被拒绝。', holdToRecord:'按住录音', recording:'录音中…',
     releaseToSend:'松开即可发送', voiceMessage:'语音消息', burnOnce:'一次性', burned:'已查看一次——已删除', viewOnce:'查看一次', listenOnce:'收听一次',
     deletedForAll:'消息已删除', longPressHint:'长按消息以删除', holdToSee:'按住以查看一次', wasAllowed:'已放行', wasDenied:'未被放行', serverActive:'私有服务器',
@@ -1384,7 +1407,7 @@ const STR = {
     privacyLockShort:'スクリーンショット・録画・画面共有をブロック', approveJoin:'承認制の入室', approveJoinNote:'新しいメンバーはホストの承認が必要です。', approveJoinShort:'入室したい全員をホストが承認',
     optNote:'どちらも後でルーム設定から変更できます。', deleteRoom:'このルームを削除', deleteRoomNote:'全員のルームを即座に削除します。すべてのメッセージが各端末から消えます。', deleteForAll:'全員から削除',
     decline:'拒否', accept:'応答', endCall:'終了', knockIncoming:'{n} が参加を希望しています', allow:'許可', deny:'拒否', knockWait:'ホストの承認を待っています…',
-    knockDenied:'ホストがリクエストを拒否しました。', knockTimeout:'ホストから応答がありません。', callTitle:'音声通話', callOutgoing:'発信中…', callIncoming:'着信…',
+    knockDenied:'ホストがリクエストを拒否しました。', knockTimeout:'ホストから応答がありません。', callTitle:'音声通話', callOutgoing:'発信中…', callIncoming:'着信…', callVideo:'ビデオ通話', videoIncoming:'着信ビデオ通話…', camOn:'カメラオン', camOff:'カメラオフ', camSwitch:'カメラ切替', camDenied:'カメラ利用不可 — 通話は音声で継続',
     callBusy:'すでに通話中です。', callEnded:'通話終了', callNoAnswer:'応答なし', callUnsupported:'この端末では音声通話に対応していません。', callSpam:'少し待ってからかけ直してください。',
     micDenied:'マイクの許可が拒否されました。', holdToRecord:'長押しで録音', recording:'録音中…', releaseToSend:'離して送信', voiceMessage:'ボイスメッセージ',
     burnOnce:'1回限り', burned:'1回開いて削除されました', viewOnce:'1回だけ見る', listenOnce:'1回だけ聴く', deletedForAll:'メッセージを削除しました', longPressHint:'メッセージを長押しで削除',
@@ -1439,7 +1462,7 @@ const STR = {
     approveJoin:'승인 후 입장', approveJoinNote:'새 멤버는 호스트의 승인이 필요합니다.', approveJoinShort:'호스트가 모든 입장을 승인', optNote:'둘 다 나중에 방 설정에서 변경할 수 있습니다.',
     deleteRoom:'이 방 삭제', deleteRoomNote:'모든 사람의 방을 즉시 삭제합니다. 모든 메시지가 각 기기에서 지워집니다.', deleteForAll:'모두에게서 삭제', decline:'거절',
     accept:'받기', endCall:'끊기', knockIncoming:'{n} 님이 참여를 원합니다', allow:'허용', deny:'거절', knockWait:'호스트의 승인을 기다리는 중…',
-    knockDenied:'호스트가 요청을 거절했습니다.', knockTimeout:'호스트의 응답이 없습니다.', callTitle:'음성 통화', callOutgoing:'거는 중…', callIncoming:'수신 전화…',
+    knockDenied:'호스트가 요청을 거절했습니다.', knockTimeout:'호스트의 응답이 없습니다.', callTitle:'음성 통화', callOutgoing:'거는 중…', callIncoming:'수신 전화…', callVideo:'영상 통화', videoIncoming:'영상 통화 수신…', camOn:'카메라 켜짐', camOff:'카메라 꺼짐', camSwitch:'카메라 전환', camDenied:'카메라 사용 불가 — 음성으로 계속',
     callBusy:'이미 누군가 통화 중입니다.', callEnded:'통화 종료', callNoAnswer:'응답 없음', callUnsupported:'이 기기에서는 음성 통화를 지원하지 않습니다.',
     callSpam:'잠시 후 다시 걸어주세요.', micDenied:'마이크 권한이 거부되었습니다.', holdToRecord:'길게 눌러 녹음', recording:'녹음 중…', releaseToSend:'놓으면 전송',
     voiceMessage:'음성 메시지', burnOnce:'1회용', burned:'한 번 열었고 삭제되었습니다', viewOnce:'한 번 보기', listenOnce:'한 번 듣기', deletedForAll:'메시지가 삭제되었습니다',
@@ -1505,7 +1528,7 @@ const STR = {
     deleteRoom:'Excluir esta sala', deleteRoomNote:'Exclui a sala para todos na hora. Todas as mensagens somem de cada aparelho.',
     deleteForAll:'Excluir para todos', decline:'Recusar', accept:'Aceitar', endCall:'Desligar', knockIncoming:'{n} quer entrar',
     allow:'Permitir', deny:'Negar', knockWait:'Aguardando aprovação do anfitrião…', knockDenied:'O anfitrião recusou seu pedido.',
-    knockTimeout:'Sem resposta do anfitrião.', callTitle:'Chamada de voz', callOutgoing:'Chamando…', callIncoming:'Chamada recebida…',
+    knockTimeout:'Sem resposta do anfitrião.', callTitle:'Chamada de voz', callOutgoing:'Chamando…', callIncoming:'Chamada recebida…', callVideo:'Chamada de vídeo', videoIncoming:'Chamada de vídeo recebida…', camOn:'Câmera ligada', camOff:'Câmera desligada', camSwitch:'Alternar câmara', camDenied:'Câmera indisponível — continuando com áudio',
     callBusy:'Alguém já está chamando.', callEnded:'Chamada encerrada', callNoAnswer:'Sem resposta', callUnsupported:'Chamadas de voz não são suportadas neste aparelho.',
     callSpam:'Aguarde um instante antes de ligar de novo.', micDenied:'Permissão de microfone negada.', holdToRecord:'Segure para gravar',
     recording:'Gravando…', releaseToSend:'Solte para enviar', voiceMessage:'Mensagem de voz', burnOnce:'USO ÚNICO', burned:'Aberto uma vez — excluído',
@@ -1580,7 +1603,7 @@ const STR = {
     deleteRoom:'Elimina questa stanza', deleteRoomNote:'Elimina subito la stanza per tutti. Tutti i messaggi vengono cancellati da ogni dispositivo.',
     deleteForAll:'Elimina per tutti', decline:'Rifiuta', accept:'Accetta', endCall:'Chiudi', knockIncoming:'{n} vuole entrare',
     allow:'Consenti', deny:'Nega', knockWait:'In attesa dell’approvazione dell’host…', knockDenied:'L’host ha rifiutato la tua richiesta.',
-    knockTimeout:'Nessuna risposta dall’host.', callTitle:'Chiamata vocale', callOutgoing:'Chiamata…', callIncoming:'Chiamata in arrivo…',
+    knockTimeout:'Nessuna risposta dall’host.', callTitle:'Chiamata vocale', callOutgoing:'Chiamata…', callIncoming:'Chiamata in arrivo…', callVideo:'Videochiamata', videoIncoming:'Videochiamata in arrivo…', camOn:'Camera accesa', camOff:'Camera spenta', camSwitch:'Cambia fotocamera', camDenied:'Camera non disponibile — si continua in audio',
     callBusy:'Qualcuno sta già chiamando.', callEnded:'Chiamata terminata', callNoAnswer:'Nessuna risposta', callUnsupported:'Le chiamate vocali non sono supportate su questo dispositivo.',
     callSpam:'Attendi un momento prima di richiamare.', micDenied:'Permesso microfono negato.', holdToRecord:'Tieni per registrare',
     recording:'Registrazione…', releaseToSend:'Rilascia per inviare', voiceMessage:'Messaggio vocale', burnOnce:'USO UNICO',
@@ -1657,7 +1680,7 @@ const STR = {
     deleteRoom:'Deze kamer verwijderen', deleteRoomNote:'Verwijdert de kamer direct voor iedereen. Alle berichten worden van elk apparaat gewist.',
     deleteForAll:'Voor iedereen verwijderen', decline:'Weigeren', accept:'Aannemen', endCall:'Ophangen', knockIncoming:'{n} wil deelnemen',
     allow:'Toestaan', deny:'Weigeren', knockWait:'Wachten op goedkeuring van de host…', knockDenied:'De host heeft je verzoek geweigerd.',
-    knockTimeout:'Geen antwoord van de host.', callTitle:'Spraakoproep', callOutgoing:'Bellen…', callIncoming:'Inkomend gesprek…',
+    knockTimeout:'Geen antwoord van de host.', callTitle:'Spraakoproep', callOutgoing:'Bellen…', callIncoming:'Inkomend gesprek…', callVideo:'Video-oproep', videoIncoming:'Inkomende video-oproep…', camOn:'Camera aan', camOff:'Camera uit', camSwitch:'Camera wisselen', camDenied:'Camera niet beschikbaar — audio gaat door',
     callBusy:'Iemand is al aan het bellen.', callEnded:'Gesprek beëindigd', callNoAnswer:'Geen antwoord', callUnsupported:'Spraakoproepen worden niet ondersteund op dit apparaat.',
     callSpam:'Wacht even voordat je opnieuw belt.', micDenied:'Microfoontoestemming geweigerd.', holdToRecord:'Houd vast om op te nemen',
     recording:'Opnemen…', releaseToSend:'Loslaten om te verzenden', voiceMessage:'Spraakbericht', burnOnce:'EENMALIG',
@@ -1733,7 +1756,7 @@ const STR = {
     deleteRoom:'Usuń ten pokój', deleteRoomNote:'Usuwa pokój natychmiast dla wszystkich. Wszystkie wiadomości znikają z każdego urządzenia.',
     deleteForAll:'Usuń dla wszystkich', decline:'Odrzuć', accept:'Odbierz', endCall:'Zakończ', knockIncoming:'{n} chce dołączyć',
     allow:'Zezwól', deny:'Odmów', knockWait:'Czekam na zgodę hosta…', knockDenied:'Host odrzucił Twoją prośbę.', knockTimeout:'Brak odpowiedzi hosta.',
-    callTitle:'Połączenie głosowe', callOutgoing:'Dzwonię…', callIncoming:'Połączenie przychodzące…', callBusy:'Ktoś już dzwoni.',
+    callTitle:'Połączenie głosowe', callOutgoing:'Dzwonię…', callIncoming:'Połączenie przychodzące…', callVideo:'Połączenie wideo', videoIncoming:'Przychodzące połączenie wideo…', camOn:'Kamera włączona', camOff:'Kamera wyłączona', camSwitch:'Zmień kamerę', camDenied:'Kamera niedostępna — kontynuacja z dźwiękiem', callBusy:'Ktoś już dzwoni.',
     callEnded:'Połączenie zakończone', callNoAnswer:'Brak odpowiedzi', callUnsupported:'Połączenia głosowe nie są obsługiwane na tym urządzeniu.',
     callSpam:'Poczekaj chwilę przed kolejnym dzwonieniem.', micDenied:'Odmówiono dostępu do mikrofonu.', holdToRecord:'Przytrzymaj, aby nagrać',
     recording:'Nagrywanie…', releaseToSend:'Puść, aby wysłać', voiceMessage:'Wiadomość głosowa', burnOnce:'JEDNORAZOWE',
@@ -1808,7 +1831,7 @@ const STR = {
     deleteRoom:'Hapus ruang ini', deleteRoomNote:'Menghapus ruang untuk semua orang seketika. Semua pesan terhapus dari setiap perangkat.',
     deleteForAll:'Hapus untuk semua', decline:'Tolak', accept:'Terima', endCall:'Tutup', knockIncoming:'{n} ingin bergabung',
     allow:'Izinkan', deny:'Tolak', knockWait:'Menunggu persetujuan host…', knockDenied:'Host menolak permintaanmu.',
-    knockTimeout:'Tidak ada jawaban dari host.', callTitle:'Panggilan suara', callOutgoing:'Memanggil…', callIncoming:'Panggilan masuk…',
+    knockTimeout:'Tidak ada jawaban dari host.', callTitle:'Panggilan suara', callOutgoing:'Memanggil…', callIncoming:'Panggilan masuk…', callVideo:'Panggilan video', videoIncoming:'Panggilan video masuk…', camOn:'Kamera aktif', camOff:'Kamera nonaktif', camSwitch:'Ganti kamera', camDenied:'Kamera tidak tersedia — lanjut dengan audio',
     callBusy:'Seseorang sedang menelepon.', callEnded:'Panggilan berakhir', callNoAnswer:'Tidak ada jawaban', callUnsupported:'Panggilan suara tidak didukung di perangkat ini.',
     callSpam:'Tunggu sebentar sebelum menelepon lagi.', micDenied:'Izin mikrofon ditolak.', holdToRecord:'Tahan untuk merekam',
     recording:'Merekam…', releaseToSend:'Lepas untuk mengirim', voiceMessage:'Pesan suara', burnOnce:'SEKALI PAKAI',
@@ -1881,7 +1904,7 @@ const STR = {
     deleteRoom:'यह कमरा हटाएँ', deleteRoomNote:'सभी के लिए कमरा तुरंत हटा देता है। सभी संदेश हर डिवाइस से मिट जाते हैं।',
     deleteForAll:'सभी के लिए हटाएँ', decline:'अस्वीकार', accept:'स्वीकार', endCall:'काटें', knockIncoming:'{n} शामिल होना चाहते हैं',
     allow:'अनुमति', deny:'मना करें', knockWait:'होस्ट की स्वीकृति का इंतज़ार…', knockDenied:'होस्ट ने आपका अनुरोध अस्वीकार किया।',
-    knockTimeout:'होस्ट से कोई उत्तर नहीं।', callTitle:'वॉइस कॉल', callOutgoing:'कॉल हो रही है…', callIncoming:'आने वाली कॉल…',
+    knockTimeout:'होस्ट से कोई उत्तर नहीं।', callTitle:'वॉइस कॉल', callOutgoing:'कॉल हो रही है…', callIncoming:'आने वाली कॉल…', callVideo:'वीडियो कॉल', videoIncoming:'आने वाला वीडियो कॉल…', camOn:'कैमरा चालू', camOff:'कैमरा बंद', camSwitch:'कैमरा बदलें', camDenied:'कैमरा उपलब्ध नहीं — ऑडियो जारी',
     callBusy:'कोई पहले से कॉल पर है।', callEnded:'कॉल समाप्त', callNoAnswer:'कोई उत्तर नहीं', callUnsupported:'इस डिवाइस पर वॉइस कॉल समर्थित नहीं है।',
     callSpam:'दोबारा कॉल करने से पहले थोड़ा रुकें।', micDenied:'माइक्रोफ़ोन अनुमति अस्वीकृत।', holdToRecord:'रिकॉर्ड करने के लिए दबाए रखें',
     recording:'रिकॉर्ड हो रहा है…', releaseToSend:'भेजने के लिए छोड़ें', voiceMessage:'वॉइस संदेश', burnOnce:'एक बार',
@@ -2485,7 +2508,7 @@ function autoTranslate(o){
   /* WebRTC sinyalleri (kind tabanli) */
   if(o && o.kind){
     return S.net.send({t:'mcall', from:S.memberId, kind:o.kind, to:o.to,
-      sdp:o.sdp, cand:o.cand, name:S.name});
+      sdp:o.sdp, cand:o.cand, name:S.name, video:o.video});
   }
   if(o.t==='msg') S.net.send({t:'mm', from:S.memberId, payload:o.payload, ts:aNow(), amid:o.mid});
   else if(o.t==='typing') S.net.send({t:'mty', from:S.memberId, on:!!o.on});
@@ -2835,7 +2858,7 @@ function aWire(){
     var sd=(m.sdp && m.sdp.type && m.sdp.sdp) ? {type:m.sdp.type, sdp:m.sdp.sdp}
            : (typeof m.sdp==='string' && m.sdp ? {type:(m.kind==='answer'?'answer':'offer'), sdp:m.sdp} : null);
     onServer({t:'call', kind:m.kind, from:m.from, name:m.name,
-      sdp:sd, cand:(m.cand||null), to:m.to});
+      sdp:sd, cand:(m.cand||null), to:m.to, video:m.video});
   });
 }
 
@@ -3511,7 +3534,7 @@ async function onServer(m){
     if(S._knock){ var f=S._knock; S._knock=null; f(m); }
     if(m.ok===false){
       /* host (veya yoklama cevabi) reddetti */
-      if(!m.from || !A.room.hostId || m.from===A.room.hostId){
+      if(!m.from || !A.room || !A.room.hostId || m.from===A.room.hostId || m.from===S.hostId){
         S._knockDeniedByHost=true;      // host ACIKCA reddetti -> pes et
         S._knockDeniedTag=m.tag||null;
       }
@@ -3519,7 +3542,7 @@ async function onServer(m){
     if(m.ok) S._knockGranted=true;
     if(S.net) S.net._emit({t:'_knock', ok:m.ok});
   }
-  else if(m.t==='call'){ queueCallSignal({kind:m.kind, from:m.from, name:m.name, sdp:m.sdp, cand:m.cand, to:m.to}); }
+  else if(m.t==='call'){ queueCallSignal({kind:m.kind, from:m.from, name:m.name, sdp:m.sdp, cand:m.cand, to:m.to, video:m.video}); }
 }
 async function resolveName(mem){
   if(mem.id===S.memberId) return S.name;
@@ -4700,7 +4723,14 @@ function keepCallAudioAlive(){
     }catch(e){}
     /* mikrofon izleri hala canli mi */
     try{
-      if(CALL.local) CALL.local.getAudioTracks().forEach(function(t){ if(!t.enabled) t.enabled=true; if(t.readyState==='ended') reviveMic(); });
+      if(CALL.local) CALL.local.getAudioTracks().forEach(function(t){ if(!t.enabled && !CALL.muted) t.enabled=true; if(t.readyState==='ended') reviveMic(); });
+    }catch(e){}
+    /* VIDEO izleri hala canli mi (arka plan donusu kamera kisilirse) */
+    try{
+      if(CALL.video && CALL.local){
+        var vts=CALL.local.getVideoTracks();
+        if(vts.length && vts[0].readyState==='ended') reviveVideo();
+      }
     }catch(e){}
     /* ses gercekten akmiyorsa baglantiyi tazele */
     if(CALL.pc){
@@ -4717,6 +4747,10 @@ async function reviveMic(){
   CALL.micBusy=true;
   try{
     var st=await navigator.mediaDevices.getUserMedia({audio:true});
+    /* video aramasindaysak canli VIDEO izini yeni stream'e tasi */
+    try{
+      if(CALL.local) CALL.local.getVideoTracks().forEach(function(t){ if(t.readyState==='live'){ st.addTrack(t); } });
+    }catch(e2){}
     CALL.local=st;
     var track=st.getAudioTracks()[0];
     var senders=CALL.pc.getSenders().filter(function(x){ return x.track && x.track.kind==='audio'; });
@@ -4728,8 +4762,31 @@ async function reviveMic(){
       await CALL.pc.setLocalDescription(o);
       callSend('offer',{sdp:CALL.pc.localDescription});
     }
+    if(CALL.video) localVideoShow();
   }catch(e){}
   CALL.micBusy=false;
+}
+/* kamera izi olmusse (arka plan donusu vb.) yeniden al ve gondericiye bagla */
+async function reviveVideo(){
+  if(!CALL.pc || CALL.camBusy) return;
+  if(!CALL.video && !CALL.wantVideo) return;
+  CALL.camBusy=true;
+  try{
+    var st=await navigator.mediaDevices.getUserMedia({video:{facingMode:CALL.swapFacing||'user'}, audio:false});
+    var track=st.getVideoTracks()[0];
+    var senders=CALL.pc.getSenders().filter(function(x){ return !x.track || x.track.kind==='video'; });
+    if(senders.length && track){ await senders[0].replaceTrack(track); }
+    else if(track){ CALL.pc.addTrack(track, st); }
+    /* ses izlerini koru */
+    try{
+      if(CALL.local) CALL.local.getAudioTracks().forEach(function(t){ if(t.readyState==='live'){ st.addTrack(t); } });
+    }catch(e2){}
+    CALL.local=st;
+    if(track) track.enabled=CALL.camOn;
+    CALL.video=true;
+    localVideoShow();
+  }catch(e){}
+  CALL.camBusy=false;
 }
 
 /* Android arka planda JS zamanlayicilarini yavaslatir. Native taraf her 1.5 s'de
@@ -4744,6 +4801,12 @@ window.__kyvCallPump=function(){
   try{
     if(CALL.local) CALL.local.getAudioTracks().forEach(function(t){ if(t.readyState==='ended') reviveMic(); });
   }catch(e){}
+  try{
+    if(CALL.video && CALL.local){
+      var pv=CALL.local.getVideoTracks();
+      if(pv.length && pv[0].readyState==='ended') reviveVideo();
+    }
+  }catch(e){}
   try{ if(CALL.pc && CALL.pc.iceConnectionState==='failed') CALL.pc.restartIce(); }catch(e){}
 };
 
@@ -4754,23 +4817,31 @@ var CALL={pc:null, local:null, active:false, ringing:false, role:null, peer:null
           remoteAudio:null, remoteStream:null, remoteSrc:null, remoteGainNode:null,
           remoteComp:null, reviveTimer:null, micBusy:false, gain:1.35,
           spk:false, muted:false, nativePump:null,
-          earlyOffer:null, offerSdp:null, answerSdp:null, offerTimer:null, answerTimer:null};
+          earlyOffer:null, offerSdp:null, answerSdp:null, offerTimer:null, answerTimer:null,
+          /* goruntulu arama */
+          video:false, wantVideo:false, camOn:true, camBusy:false, swapFacing:'user'};
 function rtcReady(){ return !!(window.RTCPeerConnection && navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }
 function callBusy(){ return CALL.ringing || CALL.active; }
 function callSend(kind, extra){
-  var o={kind:kind};
+  var o={t:'call', kind:kind};
   if(extra) for(var k in extra) o[k]=extra[k];
   try{ S.ws.send(JSON.stringify(o)); }catch(e){}
 }
 function showCallUI(mode, who){
   var ov=$('callOverlay'); if(!ov) return;
   ov.classList.add('on');
+  /* goruntulu arama duzeni: avatar gizlenir, video sahnesi acilir */
+  var vid=!!(CALL.video||CALL.wantVideo);
+  ov.classList.toggle('vid', vid);
+  var stg=$('callStage');
+  if(stg) stg.classList.toggle('on', vid && mode==='active');
   $('callAv').textContent=((who||S.name||'?')+'').slice(0,1).toUpperCase();
   $('callName').textContent=who||T.callTitle;
-  $('callSub').textContent = mode==='incoming' ? T.callIncoming
-                          : mode==='active' ? '●  ' + (T.callTitle)
-                          : T.callOutgoing;
+  $('callSub').textContent = mode==='incoming' ? (CALL.wantVideo ? T.videoIncoming : T.callIncoming)
+                          : mode==='active' ? '●  ' + (CALL.video ? T.callVideo : T.callTitle)
+                          : (CALL.wantVideo ? T.callVideo : T.callOutgoing);
   var incoming=(mode==='incoming');
+  try{ paintCallCam(); }catch(e){}
   $('callAccept').style.display = incoming?'block':'none';
   $('callDecline').style.display = 'block';
   $('callDecline').textContent = incoming? T.decline : T.endCall;
@@ -4821,15 +4892,75 @@ $('callMic').onclick=function(){
   try{ if(CALL.local) CALL.local.getAudioTracks().forEach(function(t){ t.enabled=!CALL.muted; }); }catch(e){}
   toast(CALL.muted?T.micOff:T.micOn,1400);
 };
+/* kamera ac/kapat (karsi taraf gormez) */
+function paintCallCam(){
+  var b=$('callCam'), l=$('callCamLbl');
+  if(b) b.classList.toggle('on', !CALL.camOn);
+  if(l) l.textContent = CALL.camOn ? T.camOn : T.camOff;
+}
+$('callCam').onclick=function(){
+  if(!CALL.video && !CALL.wantVideo){ toast(T.camDenied,1800); return; }
+  CALL.camOn=!CALL.camOn;
+  try{ if(CALL.local) CALL.local.getVideoTracks().forEach(function(t){ t.enabled=CALL.camOn; }); }catch(e){}
+  paintCallCam();
+  localVideoShow();
+  toast(CALL.camOn?T.camOn:T.camOff,1400);
+};
+/* on/arka kamera degistir */
+$('callSwap').onclick=async function(){
+  if(!CALL.local || !CALL.video){ toast(T.camDenied,1800); return; }
+  try{
+    var want=(CALL.swapFacing==='user')?'environment':'user';
+    var vt=CALL.local.getVideoTracks()[0];
+    if(vt && vt.applyConstraints){
+      await vt.applyConstraints({facingMode:want});
+      CALL.swapFacing=want;
+    } else { throw new Error('no-constraints'); }
+    var lv=$('localVideo'); if(lv) lv.style.transform=(CALL.swapFacing==='user')?'scaleX(-1)':'none';
+    toast(T.camSwitch,1200);
+  }catch(e){
+    /* yeni akisla dene: eski izi gondericide degistir */
+    try{
+      var want2=(CALL.swapFacing==='user')?'environment':'user';
+      var st=await navigator.mediaDevices.getUserMedia({video:{facingMode:want2}, audio:false});
+      var nt=st.getVideoTracks()[0];
+      var senders=CALL.pc?CALL.pc.getSenders().filter(function(x){ return !x.track || x.track.kind==='video'; }):[];
+      if(senders.length && nt){ await senders[0].replaceTrack(nt); }
+      else if(nt && CALL.pc){ CALL.pc.addTrack(nt, st); }
+      try{ CALL.local.getVideoTracks().forEach(function(t){ t.stop(); }); CALL.local.addTrack(nt); }catch(e3){}
+      CALL.swapFacing=want2;
+      var lv2=$('localVideo'); if(lv2) lv2.style.transform=(CALL.swapFacing==='user')?'scaleX(-1)':'none';
+      localVideoShow();
+      toast(T.camSwitch,1200);
+    }catch(e2){ toast(T.camDenied,1800); }
+  }
+};
 
-async function makePC(peerId){
-  var stream=await navigator.mediaDevices.getUserMedia({audio:true});
+async function makePC(peerId, video){
+  var stream;
+  if(video){
+    try{
+      stream=await navigator.mediaDevices.getUserMedia({
+        audio:true,
+        video:{facingMode:CALL.swapFacing||'user', width:{ideal:1280}, height:{ideal:720}}
+      });
+      CALL.video=true; CALL.camOn=true;
+    }catch(e){
+      /* kamera yok / izin yok: SESLE devam et — arama yarida kalmaz, hata verilir */
+      stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      CALL.camOn=false; CALL.video=false;
+      setTimeout(function(){ toast(T.camDenied,3400); },400);
+    }
+  } else {
+    stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  }
   CALL.local=stream;
   var pc=new RTCPeerConnection({iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]});
   pc.onicecandidate=function(e){
     if(e.candidate) callSend('ice',{cand:e.candidate.toJSON?e.candidate.toJSON():e.candidate});
   };
   pc.ontrack=function(e){
+    if(e.track && e.track.kind==='video'){ attachRemoteVideo(e); return; }
     var stream=e.streams[0];
     CALL.remoteStream=stream;
     /* Once <audio>: en uyumlu yol. Sonra WebAudio ile guclendirilir (sesi kisilmaz). */
@@ -4862,22 +4993,50 @@ async function makePC(peerId){
     }
   };
   stream.getTracks().forEach(function(t){ pc.addTrack(t, stream); });
+  if(CALL.video){ localVideoShow(); keepScreenOn(true); }
   CALL.pc=pc; return pc;
 }
 
-/* arayan */
-function startCall(){
+/* ===== goruntulu arama yardimcilari ===== */
+function keepScreenOn(on){
+  try{ if(window.KyvoraNative && window.KyvoraNative.keepScreenOn) window.KyvoraNative.keepScreenOn(!!on); }catch(e){}
+}
+function localVideoShow(){
+  var v=$('localVideo'); if(!v) return;
+  if(CALL.local && CALL.camOn){
+    v.srcObject=CALL.local;
+    v.classList.remove('camoff');
+    var p=v.play(); if(p&&p.catch) p.catch(function(){});
+  } else {
+    v.classList.add('camoff');
+  }
+}
+function attachRemoteVideo(e){
+  var v=$('remoteVideo'); if(!v) return;
+  CALL.video=true;
+  var st=(e.streams && e.streams[0]) ? e.streams[0] : new MediaStream([e.track]);
+  if(v.srcObject!==st){ v.srcObject=st; }
+  var p=v.play(); if(p&&p.catch) p.catch(function(){});
+  var stage=$('callStage'); if(stage && CALL.active) stage.classList.add('on');
+  /* video geldi: duzeni guncelle (avatar gizlensin, sahne acilsin) */
+  try{ if(CALL.active) showCallUI('active', nameOf(CALL.peer)); }catch(e2){}
+}
+
+/* arayan — video=true ise goruntulu arama */
+function startCall(video){
   if(!rtcReady()){ toast(T.callUnsupported); return; }
   if(callBusy()){ toast(T.callBusy); return; }
   if(S.locked){ toast(T.locked); return; }
   if(Date.now()-CALL.lastTry < 15000){ toast(T.callSpam); return; }   /* spam kilidi */
   CALL.lastTry=Date.now();
+  CALL.wantVideo=!!video;
+  if(video) CALL.swapFacing='user';
   nativeCallMode(true, S.name);
   CALL.role='caller'; CALL.ringing=true; CALL.peer=null; CALL.pendingIce=[];
   showCallUI('outgoing', S.name);
   startRing(false);
   vibratePattern([0,120,140,120]);
-  callSend('offer-req',{name:S.name});
+  callSend('offer-req',{name:S.name, video: video?1:0});
   clearTimeout(CALL.ringTimer);
   CALL.ringTimer=setTimeout(function(){
     if(CALL.ringing && CALL.role==='caller') endCall(T.callNoAnswer);
@@ -4893,7 +5052,7 @@ async function answerCall(fromId){
   nativeCallMode(true, nameOf(fromId));
   /* ONCE mikrofonu ac, SONRA kabul et: mikrofon gec acilirsa karsi tarafin
      teklifi bosluga dusup arama bozuluyordu (hizli cevaplama hatasi). */
-  try{ await makePC(fromId); }
+  try{ await makePC(fromId, !!CALL.wantVideo); }
   catch(e){ callSend('bye',{to:fromId}); endCall(T.micDenied); return; }
   callSend('accept',{to:fromId});
   await applyEarlyOffer();          // teklif onceden geldiyse simdi isle
@@ -4929,7 +5088,8 @@ async function handleCallSignal(m){
   if(from && from===S.memberId) return;
 
   if(m.kind==='offer-req'){
-    if(callBusy()){ try{ S.ws.send(JSON.stringify({kind:'busy', to:from})); }catch(e){} return; }
+    if(callBusy()){ try{ callSend('busy',{to:from}); }catch(e){} return; }
+    CALL.wantVideo=!!m.video;            /* goruntulu arama mi? */
     CALL.ringing=true; CALL.role='callee'; CALL.peer=from; CALL.pendingFrom=from;
     showCallUI('incoming', nameOf(from));
     buzz([25,80,25,80]);
@@ -4942,9 +5102,14 @@ async function handleCallSignal(m){
   if(m.kind==='accept'){
     if(CALL.role!=='caller') return;
     CALL.peer=m.from;
+    /* KABUL GELDI: "cevapsiz" sayaci ARTIK gecersiz. Eski hata: sayac
+       makePC bitene kadar iptal edilmiyordu; yavas acilan kamerada arama
+       KABUL EDILMISKEN kendini olduruyordu (35 sn sonra bye). */
+    CALL.ringing=false;
+    clearTimeout(CALL.ringTimer);
     stopRing();
     try{
-      var pc=await makePC(m.from);
+      var pc=await makePC(m.from, !!CALL.wantVideo);
       var offer=await pc.createOffer();
       await pc.setLocalDescription(offer);
       var sdp={type:'offer', sdp:pc.localDescription.sdp};
@@ -5031,7 +5196,7 @@ function endCall(msg){
   stopRing();
   var wasActive=CALL.active||CALL.ringing;
   clearTimeout(CALL.ringTimer);
-  if(wasActive){ try{ S.ws.send(JSON.stringify({kind:'bye'})); }catch(e){} }
+  if(wasActive){ try{ callSend('bye',{}); }catch(e){} }
   try{ if(CALL.pc) CALL.pc.close(); }catch(e){}
   try{ if(CALL.local) CALL.local.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
   clearInterval(CALL.reviveTimer); CALL.reviveTimer=null;
@@ -5047,6 +5212,14 @@ function endCall(msg){
   CALL.remoteSrc=null; CALL.remoteGainNode=null; CALL.remoteComp=null; CALL.remoteStream=null;
   CALL.pc=null; CALL.local=null; CALL.remoteAudio=null; CALL.active=false; CALL.ringing=false;
   CALL.role=null; CALL.peer=null; CALL.pendingFrom=null; CALL.pendingIce=[];
+  /* video temizligi */
+  try{ var lv=$('localVideo'); if(lv){ lv.srcObject=null; lv.classList.remove('camoff'); lv.style.transform='scaleX(-1)'; } }catch(e){}
+  try{ var rv=$('remoteVideo'); if(rv){ rv.srcObject=null; } }catch(e){}
+  try{ var stg=$('callStage'); if(stg) stg.classList.remove('on'); }catch(e){}
+  try{ $('callOverlay').classList.remove('vid'); }catch(e){}
+  CALL.video=false; CALL.wantVideo=false; CALL.camOn=true; CALL.swapFacing='user';
+  try{ paintCallCam(); }catch(e){}
+  keepScreenOn(false);
   nativeCallMode(false);
   showCallTools(false);
   hideCallUI();
@@ -5162,10 +5335,11 @@ $('btnRec').addEventListener('mouseleave',function(){ if(REC.mr) stopRec(); });
 $('btnRecStop').onclick=function(){ stopRec(); };
 
 /* arama */
-$('btnCallTop').onclick=function(){ startCall(); };
+$('btnCallTop').onclick=function(){ startCall(false); };
+$('btnCallVideo').onclick=function(){ startCall(true); };
 $('callDecline').onclick=function(){
   if(CALL.ringing && CALL.role==='callee'){
-    try{ S.ws.send(JSON.stringify({kind:'deny', to:CALL.peer})); }catch(e){}
+    try{ callSend('deny',{to:CALL.peer}); }catch(e){}
     endCall(null); hideCallUI(); toast(T.callEnded,1600); return;
   }
   endCall(T.callEnded);

@@ -73,7 +73,7 @@ public class CallService extends Service {
         else b = new Notification.Builder(this);
 
         b.setContentTitle(text)
-                .setContentText("Voice call running in the background")
+                .setContentText("Call running in the background")
                 .setSmallIcon(android.R.drawable.stat_sys_phone_call)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
@@ -87,7 +87,12 @@ public class CallService extends Service {
 
         try {
             if (Build.VERSION.SDK_INT >= 29) {
-                startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
+                int types = ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
+                try {
+                    // goruntulu arama: kamera izinli servis tipi de gerekir (Android 14+)
+                    types |= ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA;
+                } catch (Exception ignored) {}
+                startForeground(NOTIF_ID, n, types);
             } else {
                 startForeground(NOTIF_ID, n);
             }
