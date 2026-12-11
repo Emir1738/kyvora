@@ -2597,7 +2597,11 @@ function aWire(){
   S.net.on('mjoin', function(m){
     if(!m.from) return;
     if(m.from===S.memberId){
-      if(m.probe && m.seen){                 // baskasinin yoklamasi -> varligimizi bildir
+      /* KENDI yoklamamizin broker yankisi. Katilma SIRASINDA asla
+         "ben buradayim" DEME: kalp atisi/tam senkron gondermek bizi karsi
+         tarafin listesine TAM GIRMEDEN sokuyordu (ve cik-gir ile odada
+         hayalet/spam olusturuyordu). Yalnizca gercekten odadaysak cevapla. */
+      if(m.probe && m.seen && !S._joinPending){
         aHeartbeat(); aFullSync();
         if(m.wantSettings && iAmHost()){
           aNetSend({t:'msettings', from:S.memberId, appr:!!ROOM_SET.approve, secure:!!ROOM_SET.secure, ts:aNow()});
@@ -2665,14 +2669,16 @@ function aWire(){
       aPushRoster();
     }
   });
-  /* KARSI TARAF CANLI MI? mesaj, yaziyor, kalp atisi, sinyal... hepsi "hayatta" demek */
+  /* KARSI TARAF CANLI MI? mesaj, yaziyor, kalp atisi, sinyal... hepsi "hayatta" demek.
+     ONEMLI: burasi YENI UYE OLUSTURMAZ — yalnizca taninan uyi yeniler.
+     Uyelik yalnizca gercek katilim ilaninda (mjoin, arti mstate listesi)
+     olusur. Boylece yoklama/onay asamasindaki telefon karsi tarafta GOZUKMEZ. */
   function markAlive(id){
     if(!id) return;
     if(A.gone[id]) return;               // ayrilmis kimlik canlanmaz
     if(A.bannedIds[id]) return;          // atilmis kimlik canlanmaz
     var mem=r.members[id];
-    if(!mem){ mem=r.members[id]={id:id, name:null, joinSeq:99, lastHb:aNow(), connected:true};
-      onServer({t:'sys', kind:'join', memberId:id}); aFullSync(); }
+    if(!mem) return;                     // taninmayan kimlik listeye ALINMAZ
     mem.lastHb=aNow(); mem.alive=aNow();
     if(mem.left){ delete mem.left; }
   }
@@ -2711,9 +2717,8 @@ function aWire(){
     }
     var ex=r.members[m.from];
     if(!ex){
-      r.members[m.from]={id:m.from, name:m.name||null, joinSeq:m.joinSeq||99, lastHb:aNow(), connected:true, tag:m.tag||null};
-      onServer({t:'sys', kind:'join', memberId:m.from});
-      aFullSync();
+      /* TANINMAYAN kimlikten gelen kalp atisi UYE OLUSTURMAZ: kisi odaya
+         tam katilmadan (mjoin ilani) listede gozukmez. Yalnizca yeniler. */
     } else {
       ex.lastHb=aNow(); if(m.name) ex.name=m.name; if(m.joinSeq) ex.joinSeq=m.joinSeq;
       if(m.tag) ex.tag=m.tag;
@@ -3086,7 +3091,7 @@ async function autoOpen(mode){
     var tick=setInterval(function(){
       aNetSend({t:'mjoin', from:S.memberId, name:sealed, tag:A.myTag, probe:1, seen:1});
     }, 1500);
-    ['mhb','mjoin','mstate'].forEach(function(ev){
+    ['mhb','mjoin','mstate','mknockres'].forEach(function(ev){
       S.net.on(ev,function(m){
         if(!m||!m.from||m.from===S.memberId) return;
         if(m.joinSeq && m.joinSeq>maxSeqSeen) maxSeqSeen=m.joinSeq;
