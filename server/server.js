@@ -25,6 +25,15 @@ const CFG = {
   MAX_PAYLOAD: 6 * 1024 * 1024, // WebSocket mesaj limiti (fotograf icin)
   MAX_ROOMS: 5_000,
   MAX_MEMBERS: 64,
+  MAX_NAME_BYTES: 2_048,        // sifreli isim zarfı ust siniri
+  MAX_CONNS: 2_000,             // es zamanli toplam baglanti
+  MAX_CONNS_PER_IP: 120,
+  RATE_BURST: 80,               // baglanti basina mesaj jetonu
+  RATE_REFILL_MS: 150,          // jeton yenilenme suresi (~6,6 mesaj/sn)
+  RATE_MAX_DROPS: 300,          // bu kadar art arda dusurme -> baglanti kapatilir
+  CREATE_BURST: 20,             // sunucu genelinde oda acma jetonu
+  CREATE_REFILL_MS: 2_000,
+  KNOCK_MIN_MS: 800,            // onay bekleyen uyenin host'a istek tekrari araligi
 };
 
 /** roomId -> Room  (TAMAMEN RAM'DE) */
@@ -45,7 +54,9 @@ function makeRoom(roomId) {
     hostReason: 'creator',
     hostSince: now(),
     lastHostActivity: now(),
-    members: new Map(),     // memberId -> member
+    members: new Map(),     // memberId -> member (onaylanmis uyeler)
+    pending: new Map(),     // memberId -> member (host onayini bekleyenler)
+    approve: false,         // host onayli katilim istiyor mu?
     closed: false,
     emptySince: null,
   };
@@ -96,6 +107,56 @@ function pushRoster(room) {
   broadcast(room, roster(room));
 }
 
+/** token bucket (anahtar basina) — spam / suistimal sinirlama */
+function take(bucket, cap, refillMs) {
+  const t = now();
+  bucket.n = Math.min(cap, bucket.n + (t - bucket.t) / refillMs);
+  bucket.t = t;
+  if (bucket.n < 1) return false;
+  bucket.n -= 1;
+  return true;
+}
+const createBucket = { t: now(), n: CFG.CREATE_BURST };
+
+/** gecerli ve makul boyutta sifreli isim zarfı */
+function validName(name) {
+  if (!name || typeof name !== 'object') return false;
+  if (typeof name.iv !== 'string' || typeof name.ct !== 'string') return false;
+  return name.iv.length + name.ct.length <= CFG.MAX_NAME_BYTES;
+}
+function normDev(dev) {
+  return (typeof dev === 'string' && dev.length > 0 && dev.length <= 64) ? dev : null;
+}
+
+/** odadaki (veya onay bekleyen) uyeler arasinda ayni cihaz etiketi */
+function findByDev(room, dev, exceptId) {
+  if (!dev) return null;
+  let hostHit = null;
+  for (const x of room.members.values()) {
+    if (!x.dev || x.dev !== dev || x.id === exceptId) continue;
+    if (x.id === room.hostId) { hostHit = x; continue; }   // cihaz host: misafir oturumuna izin
+    return x;                                              // onceki misafir oturumu: devralinir
+  }
+  for (const x of room.pending.values()) if (x.dev && x.dev === dev && x.id !== exceptId) return x;
+  return hostHit;
+}
+
+/** uyeyi odadan tamamen cikar (kicked bildirimi + soket kapatma) */
+function evict(room, member, dup) {
+  room.members.delete(member.id);
+  room.pending.delete(member.id);
+  if (member.graceTimer) { clearTimeout(member.graceTimer); member.graceTimer = null; }
+  const w = member.ws;
+  member.ws = null;
+  if (w) {
+    if (w.meta && w.meta.memberId === member.id) w.meta = null;
+    try { if (w.readyState === 1) w.send(JSON.stringify({ t: 'kicked', by: room.hostId, dup: dup ? 1 : 0, ts: now() })); } catch (_) {}
+    try { w.close(4001, 'kicked'); } catch (_) {}
+  }
+  if (room.hostId === member.id) { room.hostId = null; electHost(room, 'disconnect'); }
+  broadcast(room, { t: 'sys', kind: 'left', memberId: member.id, ts: now() });
+}
+
 /* --------------------- host devir mantigi --------------------- */
 
 /**
@@ -125,6 +186,8 @@ function electHost(room, reason) {
       : 'Hostluk devredildi.',
       ts: now(),
     });
+    /* onay bekleyenler varsa yeni host'a yeniden bildir */
+    for (const p of room.pending.values()) notifyHostKnock(room, p);
   }
 }
 
@@ -152,7 +215,7 @@ setInterval(() => {
       room.emptySince = room.emptySince || t;
       if (t - room.emptySince > CFG.ROOM_IDLE_TTL_MS) {
         rooms.delete(room.id);
-        console.log(`[RAM] oda silindi (bos) ${room.id.slice(0, 8)}…  kalan oda: ${rooms.size}`);
+        console.log(`[RAM] oda silindi (bos)  kalan oda: ${rooms.size}`);
       }
     } else {
       room.emptySince = null;
@@ -185,20 +248,60 @@ const server = http.createServer((req, res) => {
 /* ------------------------- WebSocket ------------------------- */
 
 const wss = new WebSocketServer({ server, maxPayload: CFG.MAX_PAYLOAD });
+const conns = { total: 0, byIp: new Map() };
 
-wss.on('connection', (ws) => {
+function clientIp(req) {
+  let ip = (req && req.socket && req.socket.remoteAddress) || '?';
+  /* yalnizca guvenilir ters vekil arkasinda (Caddy/nginx) gercek IP'ye bak */
+  if (process.env.TRUST_PROXY === '1' && req && req.headers && req.headers['x-forwarded-for']) {
+    const first = String(req.headers['x-forwarded-for']).split(',')[0].trim();
+    if (first) ip = first;
+  }
+  return ip;
+}
+
+function isLoopback(ip) {
+  return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
+}
+
+wss.on('connection', (ws, req) => {
+  const ip = clientIp(req);
+  const perIp = conns.byIp.get(ip) || 0;
+  /* IP basina sinir; yerel vekil (Caddy/nginx) arkasinda IP'ye bakilmaz —
+     yoksa tum baglantilar 127.0.0.1 sayilip sunucu 60 baglantiyla sinirlanirdi. */
+  const ipLimited = process.env.TRUST_PROXY === '1' || !isLoopback(ip);
+  if (conns.total >= CFG.MAX_CONNS || (ipLimited && perIp >= CFG.MAX_CONNS_PER_IP)) {
+    try { ws.close(1013, 'busy'); } catch (_) {}
+    return;
+  }
+  conns.total += 1;
+  conns.byIp.set(ip, perIp + 1);
+
   ws.isAlive = true;
   ws.meta = null; // { roomId, memberId }
+  ws._rl = { t: now(), n: CFG.RATE_BURST };
+  ws._drops = 0;
   ws.on('pong', () => { ws.isAlive = true; });
 
   ws.on('message', (buf) => {
+    /* baglanti basina hiz siniri: asiri mesajlar dusurulur */
+    if (!take(ws._rl, CFG.RATE_BURST, CFG.RATE_REFILL_MS)) {
+      if (++ws._drops > CFG.RATE_MAX_DROPS) { try { ws.close(1008, 'rate'); } catch (_) {} }
+      return;
+    }
+    ws._drops = 0;
     let m;
     try { m = JSON.parse(buf.toString('utf8')); } catch { return; }
     if (!m || typeof m.t !== 'string') return;
     try { handle(ws, m); } catch (e) { console.error('handler', e.message); }
   });
 
-  ws.on('close', () => onGone(ws));
+  ws.on('close', () => {
+    conns.total = Math.max(0, conns.total - 1);
+    const left = (conns.byIp.get(ip) || 1) - 1;
+    if (left <= 0) conns.byIp.delete(ip); else conns.byIp.set(ip, left);
+    onGone(ws);
+  });
   ws.on('error', () => {});
 });
 
@@ -211,6 +314,7 @@ function handle(ws, m) {
     case 'call':   return onCall(ws, m);
     case 'knock':  return onKnock(ws, m);
     case 'knockres': return onKnockRes(ws, m);
+    case 'settings': return onSettings(ws, m);
     case 'kick':   return onKick(ws, m);
     case 'del':    return onDel(ws, m);
     case 'act':    return onActivity(ws);
@@ -227,7 +331,11 @@ function validRoomId(id) {
 
 function attach(ws, room, member) {
   // ayni uye baska bir cihazdan bagliysa eski baglantiyi dusur
-  if (member.ws && member.ws !== ws) { try { member.ws.close(); } catch (_) {} }
+  if (member.ws && member.ws !== ws) {
+    const old = member.ws;
+    old.meta = null;                 // eski soketin kapanisi yeni kaydi bozmasin
+    try { old.close(); } catch (_) {}
+  }
   member.ws = ws;
   member.disconnectedAt = null;
   if (member.graceTimer) { clearTimeout(member.graceTimer); member.graceTimer = null; }
@@ -235,25 +343,56 @@ function attach(ws, room, member) {
   room.emptySince = null;
 }
 
+/** odadaki ONAYLANMIS uye baglami (onay bekleyen veya odada olmayan -> null) */
+function ctxMember(ws) {
+  const room = ws.meta && rooms.get(ws.meta.roomId);
+  if (!room) return null;
+  const me = room.members.get(ws.meta.memberId);
+  if (!me) return null;
+  return { room, me };
+}
+function ctxRoom(ws) {
+  return ws.meta ? rooms.get(ws.meta.roomId) : null;
+}
+
+function notifyHostKnock(room, member) {
+  const host = room.hostId ? room.members.get(room.hostId) : null;
+  if (!host || !host.ws || host.ws.readyState !== 1) return;
+  member.lastKnock = now();
+  send(host.ws, { t: 'knock', from: member.id, name: member.sealedName, ts: now() });
+}
+
 function onCreate(ws, m) {
+  if (ws.meta) return send(ws, { t: 'error', code: 'already_in_room' });
   if (!validRoomId(m.room)) return send(ws, { t: 'error', code: 'bad_room' });
-  if (!m.name) return send(ws, { t: 'error', code: 'bad_name' });
+  if (!validName(m.name)) return send(ws, { t: 'error', code: 'bad_name' });
   if (rooms.size >= CFG.MAX_ROOMS) return send(ws, { t: 'error', code: 'busy' });
 
   let room = rooms.get(m.room);
   if (room && [...room.members.values()].some((x) => x.ws && x.ws.readyState === 1)) {
     return send(ws, { t: 'error', code: 'exists', msg: 'Bu oda zaten acik.' });
   }
-  if (!room) { room = makeRoom(m.room); rooms.set(room.id, room); }
+  if (!room) {
+    if (!take(createBucket, CFG.CREATE_BURST, CFG.CREATE_REFILL_MS)) {
+      return send(ws, { t: 'error', code: 'busy', msg: 'Cok fazla oda acma denemesi.' });
+    }
+    room = makeRoom(m.room); rooms.set(room.id, room);
+  }
+  room.closed = false;
+  room.pending.clear();
+  room.approve = !!m.approve;
 
   const member = {
     id: rid(),
     sealedName: m.name,      // sifreli kullanici adi
+    dev: normDev(m.dev),     // cihaz etiketi (tek oturum kontrolu)
     joinSeq: ++room.seq,
     joinedAt: now(),
     ws: null,
     graceTimer: null,
     disconnectedAt: null,
+    pending: false,
+    lastKnock: 0,
   };
   room.members.set(member.id, member);
   attach(ws, room, member);
@@ -273,33 +412,81 @@ function onCreate(ws, m) {
     hostSince: room.hostSince,
     ts: now(),
   });
-  console.log(`[+] oda acildi ${room.id.slice(0, 8)}…  uye=${room.members.size}`);
+  console.log(`[+] oda acildi  uye=${room.members.size}`);
 }
 
 function onJoin(ws, m) {
+  if (ws.meta) return send(ws, { t: 'error', code: 'already_in_room' });
   if (!validRoomId(m.room)) return send(ws, { t: 'error', code: 'bad_room' });
   const room = rooms.get(m.room);
   if (!room || room.closed) return send(ws, { t: 'error', code: 'noroom', msg: 'Oda bulunamadi veya kapatildi.' });
-  if (room.members.size >= CFG.MAX_MEMBERS) return send(ws, { t: 'error', code: 'full' });
+  if (room.members.size + room.pending.size >= CFG.MAX_MEMBERS) return send(ws, { t: 'error', code: 'full' });
+  const dev = normDev(m.dev);
 
-  let member;
-  // ayni cihaz geri donuyorsa kimligini koru (host sirasi bozulmasin)
-  if (m.memberId && room.members.has(m.memberId)) {
+  let member = null;
+  let wasPending = false;
+  // ayni cihaz geri donuyorsa kimligini koru (host sirasi bozulmasin).
+  // Kimlik YALNIZCA ayni cihaz etiketiyle geri gelen baglantiya verilir; aksi halde
+  // baska bir uye, baskasinin memberId'siyle onun oturumunu devralabilirdi.
+  const sameDevice = (x) => !x.dev || x.dev === dev;
+  if (m.memberId && room.members.has(m.memberId) && sameDevice(room.members.get(m.memberId))) {
     member = room.members.get(m.memberId);
-    if (m.name) member.sealedName = m.name;
+  } else if (m.memberId && room.pending.has(m.memberId) && sameDevice(room.pending.get(m.memberId))) {
+    member = room.pending.get(m.memberId);
+    wasPending = true;
+  }
+  if (member) {
+    if (m.name) { if (!validName(m.name)) return send(ws, { t: 'error', code: 'bad_name' }); member.sealedName = m.name; }
+    if (dev) member.dev = dev;
   } else {
-    if (!m.name) return send(ws, { t: 'error', code: 'bad_name' });
+    if (!validName(m.name)) return send(ws, { t: 'error', code: 'bad_name' });
+    /* AYNI CIHAZDAN IKINCI MISAFIR OTURUMU: eski oturum kapatilir (cihaz basina tek
+       misafir uye). Cihaz odanin host'u ise host'a dokunulmaz (iki sekmeli kullanim). */
+    const old = findByDev(room, dev, null);
+    if (old && old.id !== room.hostId) {
+      evict(room, old, true);
+      pushRoster(room);
+    }
     member = {
       id: rid(),
       sealedName: m.name,
+      dev,
       joinSeq: ++room.seq,
       joinedAt: now(),
       ws: null,
       graceTimer: null,
       disconnectedAt: null,
+      pending: false,
+      lastKnock: 0,
     };
-    room.members.set(member.id, member);
   }
+
+  /* ONAYLI KATILIM: host onaylayana kadar uye bekletilir; bu sirada mesaj
+     gonderemez ve roster'da gorunmez. */
+  const isHost = room.members.has(member.id) && member.id === room.hostId;
+  if (room.approve && !isHost && !room.members.has(member.id)) {
+    room.pending.set(member.id, member);
+    member.pending = true;
+    attach(ws, room, member);
+    send(ws, {
+      t: 'joined',
+      room: room.id,
+      memberId: member.id,
+      joinSeq: member.joinSeq,
+      hostId: room.hostId,
+      members: publicMembers(room),
+      hostReason: room.hostReason,
+      hostSince: room.hostSince,
+      pending: 1,
+      ts: now(),
+    });
+    notifyHostKnock(room, member);
+    console.log(`[+] katilma istegi (onay bekliyor)  bekleyen=${room.pending.size}`);
+    return;
+  }
+
+  if (wasPending) { room.pending.delete(member.id); member.pending = false; }
+  if (!room.members.has(member.id)) room.members.set(member.id, member);
   attach(ws, room, member);
 
   send(ws, {
@@ -316,31 +503,33 @@ function onJoin(ws, m) {
   ensureHost(room, 'disconnect');
   pushRoster(room);
   broadcast(room, { t: 'sys', kind: 'join', memberId: member.id, ts: now() }, ws);
-  console.log(`[+] uye katildi ${room.id.slice(0, 8)}…  uye=${room.members.size}`);
+  console.log(`[+] uye katildi  uye=${room.members.size}`);
 }
 
 function onMsg(ws, m) {
-  const ctx = ws.meta && rooms.get(ws.meta.roomId);
-  if (!ctx) return send(ws, { t: 'error', code: 'not_in_room' });
-  const me = ctx.members.get(ws.meta.memberId);
-  if (!me) return;
-  ctx.lastHostActivity = now();
+  const c = ctxMember(ws);
+  if (!c) {
+    if (ctxRoom(ws)) return;            // onay bekleyen uye: sessizce yoksay
+    return send(ws, { t: 'error', code: 'not_in_room' });
+  }
+  const { room, me } = c;
+  if (!m.payload || typeof m.payload !== 'object') return;
+  room.lastHostActivity = now();
   const env = {
     t: 'msg',
-    seq: ++ctx.msgSeq,
+    seq: ++room.msgSeq,
     from: me.id,
     payload: m.payload,       // {iv, ct} — sunucu sadece sifreli kutuyu tasir
     ts: now(),
   };
-  broadcast(ctx, env, ws);
+  broadcast(room, env, ws);
   send(ws, Object.assign({}, env, { mine: true }));
 }
 
 function onTyping(ws, m) {
-  const room = ws.meta && rooms.get(ws.meta.roomId);
-  if (!room) return;
-  const me = room.members.get(ws.meta.memberId);
-  if (!me) return;
+  const c = ctxMember(ws);
+  if (!c) return;
+  const { room, me } = c;
   room.lastHostActivity = now();
   broadcast(room, { t: 'typing', from: me.id, on: !!m.on, ts: now() }, ws);
 }
@@ -349,16 +538,15 @@ function onTyping(ws, m) {
    Sunucu yalnizca tasir; SDP icerigi de sifreli degilse de sunucu saklamaz.
    video bayragi tasinir: goruntulu arama / sesli arama ayrimi icin. */
 function onCall(ws, m) {
-  const room = ws.meta && rooms.get(ws.meta.roomId);
-  if (!room) return;
-  const me = room.members.get(ws.meta.memberId);
-  if (!me) return;
+  const c = ctxMember(ws);
+  if (!c) return;
+  const { room, me } = c;
   room.lastHostActivity = now();
   broadcast(room, {
     t: 'call',
     kind: m.kind,
     from: me.id,
-    name: m.name,
+    name: me.sealedName,
     sdp: m.sdp || null,
     cand: m.cand || null,
     to: m.to || null,
@@ -367,65 +555,123 @@ function onCall(ws, m) {
   }, ws);
 }
 
-/* Onayli katilim istegi: host'a gosterilir, digerleri yok sayar. */
+/* Onayli katilim istegi: yalnizca host'a gosterilir. */
 function onKnock(ws, m) {
-  const room = ws.meta && rooms.get(ws.meta.roomId);
+  const room = ctxRoom(ws);
   if (!room) return;
   const me = room.members.get(ws.meta.memberId);
-  if (!me) return;
+  if (!me) {
+    /* onay bekleyen uye: istegi host'a ilet (tekrarlar sinirli) */
+    const p = room.pending.get(ws.meta.memberId);
+    if (!p) return;
+    const t = now();
+    if (p.lastKnock && t - p.lastKnock < CFG.KNOCK_MIN_MS) return;
+    p.lastKnock = t;
+    notifyHostKnock(room, p);
+    return;
+  }
   room.lastHostActivity = now();
-  broadcast(room, { t: 'knock', from: me.id, name: m.name, tag: m.tag || null, ts: now() }, ws);
+  broadcast(room, { t: 'knock', from: me.id, name: me.sealedName, tag: m.tag || null, ts: now() }, ws);
 }
 
-/* Onay cevabi: yalnizca host onaylar; hedefe gider. */
+/* Onay cevabi: yalnizca host; hedef onay bekliyor olmalidir. */
 function onKnockRes(ws, m) {
-  const room = ws.meta && rooms.get(ws.meta.roomId);
-  if (!room) return;
-  const me = room.members.get(ws.meta.memberId);
-  if (!me) return;
-  if (me.id !== room.hostId && !m.banned) return;   // host disindan onay yok
-  broadcast(room, {
-    t: 'knockres', from: me.id, to: m.to || null,
-    ok: !!m.ok, banned: m.banned || 0, tag: m.tag || null, ts: now(),
-  }, ws);
+  const c = ctxMember(ws);
+  if (!c) return;
+  const { room, me } = c;
+  if (me.id !== room.hostId) return;          // host disindan onay yok
+  const target = m.to ? room.pending.get(m.to) : null;
+  if (!target) return;
+  room.lastHostActivity = now();
+  if (m.ok) {
+    room.pending.delete(target.id);
+    target.pending = false;
+    room.members.set(target.id, target);
+    send(target.ws, { t: 'knockres', from: me.id, to: target.id, ok: true, ts: now() });
+    ensureHost(room, 'disconnect');
+    pushRoster(room);
+    broadcast(room, { t: 'sys', kind: 'join', memberId: target.id, ts: now() }, target.ws);
+    console.log(`[+] uye katildi (onaylandi)  uye=${room.members.size}`);
+  } else {
+    room.pending.delete(target.id);
+    send(target.ws, { t: 'knockres', from: me.id, to: target.id, ok: false, ts: now() });
+    const w = target.ws;
+    target.ws = null;
+    if (w) {
+      if (w.meta && w.meta.memberId === target.id) w.meta = null;
+      setTimeout(() => { try { w.close(4002, 'denied'); } catch (_) {} }, 500);
+    }
+    console.log('[x] katilma istegi reddedildi');
+  }
+}
+
+/* Host oda ayarini bildirir: onayli katilim acik/kapali. */
+function onSettings(ws, m) {
+  const c = ctxMember(ws);
+  if (!c) return;
+  const { room, me } = c;
+  if (me.id !== room.hostId) return;
+  const on = !!m.approve;
+  if (room.approve === on) return;
+  room.approve = on;
+  /* onay kapatildiysa bekleyen herkesi odaya al (kimse askida kalmasin) */
+  if (!on && room.pending.size) {
+    for (const p of [...room.pending.values()]) {
+      room.pending.delete(p.id);
+      p.pending = false;
+      room.members.set(p.id, p);
+      send(p.ws, { t: 'knockres', from: me.id, to: p.id, ok: true, ts: now() });
+      broadcast(room, { t: 'sys', kind: 'join', memberId: p.id, ts: now() }, p.ws);
+    }
+    pushRoster(room);
+    console.log(`[+] onay kapatildi: bekleyenler odaya alindi  uye=${room.members.size}`);
+  }
 }
 
 /* Uye atma: yalnizca host. Hedefe 'kicked', listeye guncelleme gider. */
 function onKick(ws, m) {
-  const room = ws.meta && rooms.get(ws.meta.roomId);
-  if (!room) return;
-  const me = room.members.get(ws.meta.memberId);
-  if (!me || me.id !== room.hostId) return;
+  const c = ctxMember(ws);
+  if (!c) return;
+  const { room, me } = c;
+  if (me.id !== room.hostId) return;
   const target = room.members.get(m.target);
   if (!target) return;
-  try { if (target.ws && target.ws.readyState === 1) target.ws.send(JSON.stringify({ t: 'kicked', by: me.id, ts: now() })); } catch (_) {}
-  room.members.delete(target.id);
-  broadcast(room, { t: 'sys', kind: 'left', memberId: target.id, ts: now() });
-  broadcast(room, roster(room));
+  evict(room, target, false);
+  pushRoster(room);
 }
 
 /* Mesaj silme: herkesten kaldir. */
 function onDel(ws, m) {
-  const room = ws.meta && rooms.get(ws.meta.roomId);
-  if (!room) return;
-  const me = room.members.get(ws.meta.memberId);
-  if (!me) return;
+  const c = ctxMember(ws);
+  if (!c) return;
+  const { room, me } = c;
   broadcast(room, { t: 'del', from: me.id, mid: m.mid, ts: now() }, ws);
 }
 
 function onActivity(ws) {
-  const room = ws.meta && rooms.get(ws.meta.roomId);
-  if (!room) return;
-  room.lastHostActivity = now();
+  const c = ctxMember(ws);
+  if (!c) return;
+  c.room.lastHostActivity = now();
   send(ws, { t: 'act_ok', ts: now() });
 }
 
 function onLeave(ws) {
-  const room = ws.meta && rooms.get(ws.meta.roomId);
+  const room = ctxRoom(ws);
   if (!room) return;
-  const me = room.members.get(ws.meta.memberId);
+  const id = ws.meta.memberId;
+  if (room.pending.has(id)) {
+    const p = room.pending.get(id);
+    room.pending.delete(id);
+    if (p.graceTimer) { clearTimeout(p.graceTimer); p.graceTimer = null; }
+    if (p.ws === ws) p.ws = null;
+    ws.meta = null;
+    return;
+  }
+  const me = room.members.get(id);
   if (!me) return;
+  if (me.ws && me.ws !== ws) return;       // eski soket: guncel kayda dokunma
   room.members.delete(me.id);
+  if (me.graceTimer) { clearTimeout(me.graceTimer); me.graceTimer = null; }
   ws.meta = null;
   if (me.id === room.hostId) { room.hostId = null; electHost(room, 'disconnect'); }
   pushRoster(room);
@@ -436,10 +682,9 @@ function onLeave(ws) {
 }
 
 function onClose(ws) {
-  const room = ws.meta && rooms.get(ws.meta.roomId);
-  if (!room) return;
-  const me = room.members.get(ws.meta.memberId);
-  if (!me) return;
+  const c = ctxMember(ws);
+  if (!c) return;
+  const { room, me } = c;
   // guvenlik: odayi SADECE aktif host kapatabilir
   if (me.id !== room.hostId) {
     return send(ws, {
@@ -454,15 +699,28 @@ function onClose(ws) {
     if (x.graceTimer) clearTimeout(x.graceTimer);
     if (x.ws) { try { x.ws.close(); } catch (_) {} }
   }
+  for (const p of room.pending.values()) {
+    if (p.ws) { try { p.ws.close(); } catch (_) {} }
+  }
+  room.pending.clear();
   rooms.delete(room.id);
-  console.log(`[x] oda kapatildi ${room.id.slice(0, 8)}…`);
+  console.log('[x] oda kapatildi');
 }
 
 function onGone(ws) {
-  const room = ws.meta && rooms.get(ws.meta.roomId);
+  const room = ctxRoom(ws);
   if (!room) return;
-  const me = room.members.get(ws.meta.memberId);
+  const id = ws.meta.memberId;
+  const p = room.pending.get(id);
+  if (p) {
+    if (p.ws && p.ws !== ws) return;       // baska bir soket devralmis
+    room.pending.delete(id);
+    console.log('[x] katilma istegi iptal (baglanti koptu)');
+    return;
+  }
+  const me = room.members.get(id);
   if (!me) return;
+  if (me.ws && me.ws !== ws) return;       // eski soket: guncel kayda dokunma
   me.ws = null;
   me.disconnectedAt = now();
   if (me.id === room.hostId) { room.hostId = null; electHost(room, 'disconnect'); }

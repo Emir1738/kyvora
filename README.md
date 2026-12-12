@@ -3,8 +3,8 @@
 **End-to-end encrypted · no accounts · RAM-only messenger**
 _16 languages · auto-detected from your device · English by default_
 
-**APK:** [`apk/DocMind-Kyvora.apk`](apk/DocMind-Kyvora.apk) · 346 KB · Android 5.0+ · imzalı (v1+v2+v3)
-Sürüm **1.0.2** (versionCode 13) · `com.docmind.kyvora` · **16 dil**
+**APK:** [`apk/DocMind-Kyvora.apk`](apk/DocMind-Kyvora.apk) · 358 KB · Android 5.0+ · imzalı (v1+v2+v3)
+Sürüm **1.0.1** (versionCode 14) · `com.docmind.kyvora` · **16 dil**
 
 **Slogan:** _Nothing to leak. Nothing to hand over._ — Sızdıracak bir şey yok. Teslim edecek bir şey yok.
 _Powered by **DocMind**_
@@ -48,7 +48,6 @@ Cihaz C ──┘   (sadece şifreli kutu taşır, içeriği göremez)
 | Arama | WebRTC sesli arama, peer-to-peer. Herkes başlatabilir; aynı anda tek arama + 15 sn spam kilidi, red/iptal sonrası bekleme |
 | Diller | **16 dil:** English, Türkçe, Español, Deutsch, Français, Italiano, Português, Nederlands, Polski, Русский, العربية (RTL), हिन्दी, 中文, 日本語, 한국어, Bahasa Indonesia. Dil, cihaz diline göre otomatik seçilir; listeden değiştirilebilir |
 | Tek kullanımlık onayı | Fotoğraf ve ses gönderirken uygulama **"Tek kullanımlık gönderilsin mi?"** diye sorar. Metin ve diğer mesajlarda soru çıkmaz |
-| Dil | English (varsayılan) / Türkçe |
 | RAM-only | Sunucu tarafında disk yok, log yok; uygulama geçmiş saklamaz |
 
 ### Host devri süreleri
@@ -419,6 +418,43 @@ yok) ve test aracı olarak tüm WebRTC boru hattı gerçek protokollerle çalı�
 ---
 
 
+## v1.0.1 (güncel derleme) — Odaya giriş hatası, çoklu oturum/spam ve güvenlik düzeltmeleri
+
+### Odaya giriş başarısız oluyordu (kök neden)
+Host telefonda Wi-Fi varsa LAN köprüsü (`LanHub`, port 8791) otomatik açılıyor ve host'un
+gönderdiği **her mesaj yalnızca LAN köprüsüne** gidiyordu; internet (MQTT) yoluna hiç yayın
+yapılmıyordu. İnternetten katılmak isteyen kimse host'tan cevap alamıyor, 25 sn × 3 deneme
+sonunda "Bu kodla oda yok" hatası alıyordu.
+- Artık her mesaj **hem internet yoluna hem LAN köprüsüne** gider (LAN yalnızca hızlandırıcı);
+  LAN adresi yazan katılımcıda da internet yolu paralel denenir.
+- LAN köprüsü odadan çıkınca durur ve mesaj listesi temizlenir; bellek ve eş zamanlı istek sınırı eklendi.
+
+### Aynı kullanıcının çoklu sekmeyle odaya sızması / spam
+- **Kimlik doğrulama:** ağa çıkan her zarf, oda kodundan türeyen ayrı bir anahtarla
+  HMAC-SHA-256 ile imzalanır; imzası geçersiz paket yok sayılır. Oda kodunu bilmeyen kimse
+  odaya katılamaz, mesaj / ayrılma / oda kapatma / atma paketi uyduramaz.
+- **Tek oturum:** aynı cihaz aynı odada yalnızca **tek misafir oturumu** açabilir; ikinci
+  sekme katılırsa eski misafir oturumu kapanır (çoklu sekmeyle üye çoğaltma engellenir).
+  Cihaz aynı zamanda odanın host'u ise host oturumuna dokunulmaz (iki sekmeli kullanım/test çalışır).
+- **Spam sınırı:** katılım, onay isteği, mesaj, yazıyor, arama ve kontrol paketleri gönderen
+  başına hız sınırına (token bucket) tabidir; oda başına üye sınırı 64.
+- Onaylı odada host aynı kişiye ikinci kez sorulmaz; yoklama sırasında gelen onay kaybolmaz.
+
+### Diğer düzeltmeler
+- Oda ayarlarını yalnızca host değiştirebilir (üye ayar paketi uyduramaz).
+- Yasak (atılan) listesi artık karşı tarafa ulaşıyor; atılan isim yeni sekmeden geri giremez.
+- Katılım ve arama isteklerinde açık ad gönderilmiyor (şifreli isim kullanılıyor).
+- Sunucu modu: onaylı katılım artık gerçekten uygulanıyor (host onaylayana kadar üye bekletilir);
+  relay'de bağlantı / mesaj / oda açma hız sınırları, cihaz başına tek oturum ve eski soket hatası düzeltildi.
+- Tanımsız `pushRoomSettingsToAuth` çağrısı, `arguments.callee` (strict mode) hatası, titreşim deseni,
+  boş host satırı, geri tuşunda eski splash ekranı ve zil sesi kaydı düzeltildi.
+- 16 dilde eksik `kickSure` anahtarı eklendi.
+
+**APK:** 357.902 bayt, versionCode **14**, versionName **1.0.1**, imza v1+v2+v3.
+
+> **Not:** ağ protokolü değişti (imzalı zarflar). Yeni sürüm eski sürümle aynı odada çalışmaz;
+> odadaki tüm cihazlar güncellenmelidir.
+
 ## 🛠 Geliştirmeye devam etmek (sıfırdan derleme)
 
 Repo **eksiksiz**: temiz bir `git clone` alıp aşağıdaki adımlarla APK üretebilirsin.
@@ -481,7 +517,7 @@ kuruluma izin vermez — kullanıcılar önce uygulamayı kaldırmak zorunda kal
 `build.sh` içindeki iki satırı değiştir, sonra derle:
 
 ```bash
---version-code 13 --version-name 1.0.2
+--version-code 14 --version-name 1.0.1
 ```
 
 `version-code` her yayında **artmalı** (Android güncellemeyi buna göre kabul eder).
@@ -489,7 +525,7 @@ kuruluma izin vermez — kullanıcılar önce uygulamayı kaldırmak zorunda kal
 ### Sık yapılan değişiklikler
 
 - **Metin / çeviri:** `app/index.template.html` içindeki `STR = { en: {...}, tr: {...}, ... }`
-  tablosu. 16 dil × 223 anahtar; yeni anahtar eklerken **hepsine** ekle, yoksa ekranda boş görünür.
+  tablosu. 16 dil × 242 anahtar; yeni anahtar eklerken **hepsine** ekle, yoksa ekranda boş görünür.
 - **Arayüz rengi / tema:** aynı dosyada `THEMES` nesnesi ve CSS değişkenleri (`--accent` vb.).
 - **Arama davranışı:** `handleCallSignal`, `makePC`, `keepCallAudioAlive` fonksiyonları.
 - **Arka plan / servis:** `android/AOSP/java/com/docmind/kyvora/CallService.java`.
@@ -871,4 +907,4 @@ Toplam native çağrı: **10** (önce: her girişte 4+ tekrar).
 | Çıkıp tekrar girme (2 tur) | ✓ her turda girdi |
 | Uçtan uca 16 test | ✓ 16/16 |
 | Titreme (60 ms örnekleme) | ✓ bozuk kare 0 |
-| 16 dil × 232 anahtar | ✓ |
+| 16 dil × 242 anahtar | ✓ |

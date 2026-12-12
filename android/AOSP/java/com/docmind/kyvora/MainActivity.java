@@ -59,6 +59,7 @@ public class MainActivity extends Activity {
     private android.view.View fatalView;
     /** Ayni Wi-Fi aginda host koprusu (sunucu gerekmez). */
     private LanHub lanHub;
+    private FrameLayout rootView;
     private final android.os.Handler pump = new android.os.Handler(android.os.Looper.getMainLooper());
     private boolean pumping = false;
     private final Runnable pumpTask = new Runnable() {
@@ -253,11 +254,39 @@ public class MainActivity extends Activity {
             }
         });
 
+        rootView = root;
         root.addView(web, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(root);
+        /* Bazi cihazlar icerigi sistem cubuklarinin altina kadar yayar; arama ekranindaki
+           alt dugmeler (kamera ac, cevir, hoparlor, kapat) navigasyon cubugunun altinda
+           kalip gorunmez/tiklanmaz olur. Gorunur alan disina tasan kisim kadar ic bosluk ver. */
+        root.getViewTreeObserver().addOnGlobalLayoutListener(
+                new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+                    @Override public void onGlobalLayout() { applySystemBarGuard(); }
+                });
+        root.post(new Runnable() { @Override public void run() { applySystemBarGuard(); } });
         web.loadUrl(ORIGIN + "index.html");
         askMicPermission();
+    }
+
+    /** WebView'in sistem cubuklari altinda kalan kismi kadar koke ic bosluk uygular. */
+    private void applySystemBarGuard() {
+        try {
+            if (rootView == null || rootView.getWidth() == 0) return;
+            android.graphics.Rect frame = new android.graphics.Rect();
+            rootView.getWindowVisibleDisplayFrame(frame);
+            int[] loc = new int[2];
+            rootView.getLocationOnScreen(loc);
+            int left = loc[0], top = loc[1];
+            int right = left + rootView.getWidth(), bottom = top + rootView.getHeight();
+            int pl = Math.max(0, frame.left - left), pt = Math.max(0, frame.top - top);
+            int pr = Math.max(0, right - frame.right), pb = Math.max(0, bottom - frame.bottom);
+            if (rootView.getPaddingLeft() != pl || rootView.getPaddingTop() != pt
+                    || rootView.getPaddingRight() != pr || rootView.getPaddingBottom() != pb) {
+                rootView.setPadding(pl, pt, pr, pb);
+            }
+        } catch (Exception ignored) {}
     }
 
     private void askMicPermission() {
@@ -739,6 +768,23 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void requestMic() { askMicPermission(); }
+
+        /** Izin kalici reddedildiyse kullaniciyi uygulama ayarlarina goturur. */
+        @JavascriptInterface
+        public void openAppSettings() {
+            try {
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        try {
+                            Intent i = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                            i.setData(Uri.parse("package:" + getPackageName()));
+                            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                            startActivity(i);
+                        } catch (Exception ignored) {}
+                    }
+                });
+            } catch (Exception ignored) {}
+        }
 
         @JavascriptInterface
         public String platform() { return "android"; }

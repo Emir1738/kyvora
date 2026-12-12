@@ -22,6 +22,10 @@ import java.util.Locale;
  *   POST /push   govde: mesaj (JSON)          -> {"ok":true,"n":<toplam>}
  *   GET  /pull?since=N                        -> {"n":<toplam>,"msgs":["...","..."]}
  *   GET  /info                                -> {"ok":true,"n":<toplam>}
+ *
+ * Not: kopru yalnizca bir HIZLANDIRICIDIR; internet (MQTT) yolu her zaman aciktir.
+ * Ayni Wi-Fi'daki herkes bu porta yazabildigi icin bellek ve es zamanli istek
+ * sinirlidir (kaynak tuketimi / DoS korumasi).
  */
 public class LanHub {
 
@@ -32,7 +36,13 @@ public class LanHub {
     private Thread acceptThread;
 
     private final List<String> log = Collections.synchronizedList(new ArrayList<String>());
-    private static final int MAX = 4000;
+    private static final int MAX = 4000;                       // en fazla mesaj
+    private static final int MAX_MSG = 200000;                 // mesaj basina ust sinir (karakter)
+    private static final long MAX_BYTES = 24L * 1024 * 1024;   // toplam bellek tavani
+    private static final int MAX_CONNS = 24;                   // es zamanli istek
+    private long bytes = 0;
+    private final java.util.concurrent.atomic.AtomicInteger active =
+            new java.util.concurrent.atomic.AtomicInteger();
 
     public synchronized int start() throws IOException {
         if (running) return PORT;
@@ -51,19 +61,34 @@ public class LanHub {
         running = false;
         try { if (server != null) server.close(); } catch (Exception ignored) {}
         server = null;
+        /* oda kapandi: mesajlar RAM'de kalmasin */
+        synchronized (log) { log.clear(); bytes = 0; }
     }
 
     public boolean isRunning() { return running; }
 
     private void loop() {
         while (running) {
-            Socket s = null;
             try {
-                s = server.accept();
-                handle(s);
+                final Socket s = server.accept();
+                if (active.incrementAndGet() > MAX_CONNS) {
+                    active.decrementAndGet();
+                    try { s.close(); } catch (Exception ignored) {}
+                    continue;
+                }
+                /* her istek ayri is parcaciginda: yavas bir istemci digerlerini bloklamasin */
+                Thread t = new Thread(new Runnable() {
+                    @Override public void run() {
+                        try { handle(s); } catch (Exception ignored) {
+                        } finally {
+                            try { s.close(); } catch (Exception ignored) {}
+                            active.decrementAndGet();
+                        }
+                    }
+                });
+                t.setDaemon(true);
+                t.start();
             } catch (Exception ignored) {
-            } finally {
-                try { if (s != null) s.close(); } catch (Exception ignored) {}
             }
         }
     }
@@ -101,9 +126,15 @@ public class LanHub {
 
             String out;
             if (target.startsWith("/push") && "POST".equals(method)) {
-                if (body.length() > 0 && body.length() < 200000) {
-                    log.add(body);
-                    while (log.size() > MAX) log.remove(0);
+                if (body.length() > 0 && body.length() < MAX_MSG) {
+                    synchronized (log) {
+                        log.add(body);
+                        bytes += body.length();
+                        while (log.size() > MAX || bytes > MAX_BYTES) {
+                            String old = log.remove(0);
+                            bytes -= old.length();
+                        }
+                    }
                 }
                 out = "{\"ok\":true,\"n\":" + log.size() + "}";
             } else if (target.startsWith("/pull")) {

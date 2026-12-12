@@ -4,6 +4,9 @@
 #    1) sunucuya caddy kur   (https://caddyserver.com/docs/install)
 #    2) alan adinin A kaydini bu sunucuya yonlendir
 #    3) KYVORA_ALAN_ADI'ni degistir, sonra:  caddy run --config Caddyfile
+#  Not: relay IP basina baglanti siniri uygulamaz (baglantilar 127.0.0.1'den gelir).
+#       Gercek istemci IP'sine gore sinir istersen relay'i TRUST_PROXY=1 ile baslat
+#       (Caddy X-Forwarded-For basligini gonderir).
 # ------------------------------------------------------------------
 kyvora.alanadim.com {
     reverse_proxy 127.0.0.1:8787

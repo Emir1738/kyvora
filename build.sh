@@ -39,14 +39,19 @@ echo "› 3/7  aapt2 link (manifest + arsc)"
 "$BT/aapt2" link -o "$WORK/base.apk" -I "$PLATFORM" \
   --manifest "$SRC/AndroidManifest.xml" \
   --min-sdk-version 21 --target-sdk-version 34 \
-  --version-code 13 --version-name 1.0.2 \
+  --version-code 14 --version-name 1.0.1 \
   -A "$SRC/assets" \
   "$WORK/res.zip"
 
 echo "› 4/7  javac"
 find "$SRC/java" -name '*.java' > "$WORK/srcs.txt"
-"$JAVAC" -source 8 -target 8 -nowarn -encoding UTF-8 -bootclasspath "$PLATFORM" \
-  -classpath "$PLATFORM" -d "$WORK/classes" @"$WORK/srcs.txt" 2>&1 | grep -v "^Note:" | tail -5 || true
+# javac hatasi derlemeyi DURDURUR: eski kod hatayi yutuyor, eksik sinifli (bozuk) APK uretiyordu
+if ! "$JAVAC" -source 8 -target 8 -nowarn -encoding UTF-8 -bootclasspath "$PLATFORM" \
+  -classpath "$PLATFORM" -d "$WORK/classes" @"$WORK/srcs.txt" > "$WORK/javac.log" 2>&1; then
+  grep -v "^Note:" "$WORK/javac.log" | tail -20 || true
+  echo "✖ javac hatası — derleme durduruldu (bozuk APK uretilmedi)"; exit 1
+fi
+grep -v "^Note:" "$WORK/javac.log" | tail -5 || true
 
 echo "› 5/7  d8 (dex)  [modern R8 — SDK 34 d8 JDK21 ile hatali]"
 R8JAR="${R8_JAR:-/tmp/kt/r8.jar}"
