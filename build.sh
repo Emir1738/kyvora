@@ -9,7 +9,12 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 SDK="${ANDROID_SDK:-/tmp/kt/android-sdk}"
 BT="$SDK/build-tools/34.0.0"
 PLATFORM="$SDK/platforms/android-34/android.jar"
-export JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-21-openjdk-amd64}"
+# Sabit bir distro yoluna guvenme: JAVA_HOME verilmemisse kurulu javac'tan bul.
+if [ -z "${JAVA_HOME:-}" ] || [ ! -x "${JAVA_HOME}/bin/javac" ]; then
+  JAVAC_FOUND="$(command -v javac || true)"
+  [ -n "$JAVAC_FOUND" ] || { echo "✖ javac bulunamadi (JDK 11+ kurun)"; exit 1; }
+  export JAVA_HOME="$(cd "$(dirname "$(readlink -f "$JAVAC_FOUND")")/.." && pwd)"
+fi
 JAVA="$JAVA_HOME/bin/java"; JAVAC="$JAVA_HOME/bin/javac"
 KEYTOOL="$JAVA_HOME/bin/keytool"
 RELAY="${1:-${KYVORA_RELAY:-}}"
@@ -39,7 +44,7 @@ echo "› 3/7  aapt2 link (manifest + arsc)"
 "$BT/aapt2" link -o "$WORK/base.apk" -I "$PLATFORM" \
   --manifest "$SRC/AndroidManifest.xml" \
   --min-sdk-version 21 --target-sdk-version 34 \
-  --version-code 14 --version-name 1.0.1 \
+  --version-code 15 --version-name 1.1 \
   -A "$SRC/assets" \
   "$WORK/res.zip"
 
@@ -67,17 +72,25 @@ cp base.apk work.apk
 "$BT/zipalign" -p -f 4 work.apk aligned.apk
 
 echo "› 7/7  sign"
-KS="$ROOT/keystore/kyvora.jks"
+# Uretim anahtari/parolasi repoya yazilmaz; CI'da ortam degiskenleriyle verilebilir.
+# Varsayilan dosya yalnizca mevcut kurulumlarla imza uyumlulugu icindir.
+KS="${KYVORA_KEYSTORE:-$ROOT/keystore/kyvora.jks}"
+KS_ALIAS="${KYVORA_KEY_ALIAS:-kyvora}"
+KS_PASS="${KYVORA_STOREPASS:-kyvora2026}"
+KEY_PASS="${KYVORA_KEYPASS:-$KS_PASS}"
 if [ ! -f "$KS" ]; then
-  mkdir -p "$ROOT/keystore"
-  "$KEYTOOL" -genkeypair -keystore "$KS" -storepass kyvora2026 -keypass kyvora2026 \
-    -alias kyvora -keyalg RSA -keysize 2048 -validity 10950 \
+  mkdir -p "$(dirname "$KS")"
+  "$KEYTOOL" -genkeypair -keystore "$KS" -storepass "$KS_PASS" -keypass "$KEY_PASS" \
+    -alias "$KS_ALIAS" -keyalg RSA -keysize 2048 -validity 10950 \
     -dname "CN=DocMind Kyvora, OU=Kyvora, O=DocMind, L=Istanbul, C=TR" >/dev/null 2>&1
 fi
 rm -f "$OUT/$NAME.apk" "$OUT/$NAME.apk.idsig"
-"$BT/apksigner" sign --ks "$KS" --ks-pass pass:kyvora2026 --key-pass pass:kyvora2026 \
+export KYVORA_APK_KS_PASS="$KS_PASS" KYVORA_APK_KEY_PASS="$KEY_PASS"
+"$BT/apksigner" sign --ks "$KS" --ks-key-alias "$KS_ALIAS" \
+  --ks-pass env:KYVORA_APK_KS_PASS --key-pass env:KYVORA_APK_KEY_PASS \
   --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
   --out "$OUT/$NAME.apk" aligned.apk
+unset KYVORA_APK_KS_PASS KYVORA_APK_KEY_PASS
 "$BT/apksigner" verify "$OUT/$NAME.apk" >/dev/null && echo "   signature OK"
 
 cp "$OUT/$NAME.apk" "$ROOT/../DocMind-Kyvora.apk"

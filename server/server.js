@@ -127,6 +127,34 @@ function validName(name) {
 function normDev(dev) {
   return (typeof dev === 'string' && dev.length > 0 && dev.length <= 64) ? dev : null;
 }
+function validMid(mid) {
+  return typeof mid === 'string' && mid.length > 0 && mid.length <= 128;
+}
+function validPayload(p) {
+  return !!p && typeof p === 'object'
+    && typeof p.iv === 'string' && p.iv.length > 0 && p.iv.length <= 64
+    && typeof p.ct === 'string' && p.ct.length > 0 && p.ct.length <= CFG.MAX_PAYLOAD;
+}
+const CALL_KINDS = new Set(['offer-req', 'accept', 'deny', 'busy', 'offer', 'answer', 'ice', 'bye']);
+function validCall(m, room) {
+  if (!CALL_KINDS.has(m.kind)) return false;
+  if (m.to !== undefined && m.to !== null) {
+    if (typeof m.to !== 'string' || !room.members.has(m.to)) return false;
+  }
+  if (m.sdp !== undefined && m.sdp !== null) {
+    if (!m.sdp || typeof m.sdp !== 'object') return false;
+    if ((m.sdp.type !== 'offer' && m.sdp.type !== 'answer')
+        || typeof m.sdp.sdp !== 'string' || m.sdp.sdp.length > 524_288) return false;
+  }
+  if (m.cand !== undefined && m.cand !== null) {
+    if (!m.cand || typeof m.cand !== 'object'
+        || typeof m.cand.candidate !== 'string' || m.cand.candidate.length > 8_192) return false;
+  }
+  return true;
+}
+function touchHost(room, member) {
+  if (room && member && member.id === room.hostId) room.lastHostActivity = now();
+}
 
 /** odadaki (veya onay bekleyen) uyeler arasinda ayni cihaz etiketi */
 function findByDev(room, dev, exceptId) {
@@ -369,17 +397,23 @@ function onCreate(ws, m) {
   if (rooms.size >= CFG.MAX_ROOMS) return send(ws, { t: 'error', code: 'busy' });
 
   let room = rooms.get(m.room);
-  if (room && [...room.members.values()].some((x) => x.ws && x.ws.readyState === 1)) {
+  const occupied = room && [...room.members.values(), ...room.pending.values()]
+    .some((x) => x.ws && x.ws.readyState === 1);
+  if (occupied) {
     return send(ws, { t: 'error', code: 'exists', msg: 'Bu oda zaten acik.' });
   }
-  if (!room) {
-    if (!take(createBucket, CFG.CREATE_BURST, CFG.CREATE_REFILL_MS)) {
-      return send(ws, { t: 'error', code: 'busy', msg: 'Cok fazla oda acma denemesi.' });
+  /* Bos/eski oda yeniden aciliyorsa onceki grace timer ve roster'i ASLA devralma. */
+  if (room) {
+    for (const x of [...room.members.values(), ...room.pending.values()]) {
+      if (x.graceTimer) clearTimeout(x.graceTimer);
     }
-    room = makeRoom(m.room); rooms.set(room.id, room);
+    rooms.delete(room.id);
+    room = null;
   }
-  room.closed = false;
-  room.pending.clear();
+  if (!take(createBucket, CFG.CREATE_BURST, CFG.CREATE_REFILL_MS)) {
+    return send(ws, { t: 'error', code: 'busy', msg: 'Cok fazla oda acma denemesi.' });
+  }
+  room = makeRoom(m.room); rooms.set(room.id, room);
   room.approve = !!m.approve;
 
   const member = {
@@ -513,13 +547,14 @@ function onMsg(ws, m) {
     return send(ws, { t: 'error', code: 'not_in_room' });
   }
   const { room, me } = c;
-  if (!m.payload || typeof m.payload !== 'object') return;
-  room.lastHostActivity = now();
+  if (!validPayload(m.payload)) return;
+  touchHost(room, me);
   const env = {
     t: 'msg',
     seq: ++room.msgSeq,
     from: me.id,
     payload: m.payload,       // {iv, ct} — sunucu sadece sifreli kutuyu tasir
+    mid: validMid(m.mid) ? m.mid : `${me.id}-${room.msgSeq}`,
     ts: now(),
   };
   broadcast(room, env, ws);
@@ -530,8 +565,8 @@ function onTyping(ws, m) {
   const c = ctxMember(ws);
   if (!c) return;
   const { room, me } = c;
-  room.lastHostActivity = now();
-  broadcast(room, { t: 'typing', from: me.id, on: !!m.on, ts: now() }, ws);
+  touchHost(room, me);
+  broadcast(room, { t: 'typing', from: me.id, on: m.on === true, ts: now() }, ws);
 }
 
 /* WebRTC arama sinyalleri (offer/answer/ice/accept/deny/bye/busy).
@@ -541,7 +576,8 @@ function onCall(ws, m) {
   const c = ctxMember(ws);
   if (!c) return;
   const { room, me } = c;
-  room.lastHostActivity = now();
+  if (!validCall(m, room)) return;
+  touchHost(room, me);
   broadcast(room, {
     t: 'call',
     kind: m.kind,
@@ -550,7 +586,7 @@ function onCall(ws, m) {
     sdp: m.sdp || null,
     cand: m.cand || null,
     to: m.to || null,
-    video: m.video || 0,
+    video: m.video ? 1 : 0,
     ts: now(),
   }, ws);
 }
@@ -570,7 +606,7 @@ function onKnock(ws, m) {
     notifyHostKnock(room, p);
     return;
   }
-  room.lastHostActivity = now();
+  touchHost(room, me);
   broadcast(room, { t: 'knock', from: me.id, name: me.sealedName, tag: m.tag || null, ts: now() }, ws);
 }
 
@@ -582,7 +618,7 @@ function onKnockRes(ws, m) {
   if (me.id !== room.hostId) return;          // host disindan onay yok
   const target = m.to ? room.pending.get(m.to) : null;
   if (!target) return;
-  room.lastHostActivity = now();
+  touchHost(room, me);
   if (m.ok) {
     room.pending.delete(target.id);
     target.pending = false;
@@ -611,6 +647,7 @@ function onSettings(ws, m) {
   if (!c) return;
   const { room, me } = c;
   if (me.id !== room.hostId) return;
+  touchHost(room, me);
   const on = !!m.approve;
   if (room.approve === on) return;
   room.approve = on;
@@ -634,8 +671,10 @@ function onKick(ws, m) {
   if (!c) return;
   const { room, me } = c;
   if (me.id !== room.hostId) return;
+  if (typeof m.target !== 'string' || m.target === me.id) return;
   const target = room.members.get(m.target);
   if (!target) return;
+  touchHost(room, me);
   evict(room, target, false);
   pushRoster(room);
 }
@@ -645,13 +684,15 @@ function onDel(ws, m) {
   const c = ctxMember(ws);
   if (!c) return;
   const { room, me } = c;
+  if (!validMid(m.mid)) return;
+  touchHost(room, me);
   broadcast(room, { t: 'del', from: me.id, mid: m.mid, ts: now() }, ws);
 }
 
 function onActivity(ws) {
   const c = ctxMember(ws);
   if (!c) return;
-  c.room.lastHostActivity = now();
+  touchHost(c.room, c.me);
   send(ws, { t: 'act_ok', ts: now() });
 }
 

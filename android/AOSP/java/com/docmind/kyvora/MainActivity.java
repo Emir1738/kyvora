@@ -127,7 +127,8 @@ public class MainActivity extends Activity {
         checkWebViewVersion();
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(false);
-        s.setAllowFileAccess(true);
+        // Uygulama varliklari yalnizca appassets origininden gelir; file:// erisimi gerekmez.
+        s.setAllowFileAccess(false);
         s.setAllowContentAccess(true);
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);
         s.setSupportZoom(false);
@@ -138,7 +139,7 @@ public class MainActivity extends Activity {
         s.setTextZoom(100);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setJavaScriptCanOpenWindowsAutomatically(false);
-        if (Build.VERSION.SDK_INT >= 26) s.setSafeBrowsingEnabled(false);
+        if (Build.VERSION.SDK_INT >= 26) s.setSafeBrowsingEnabled(true);
         if (Build.VERSION.SDK_INT >= 21) s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         if (Build.VERSION.SDK_INT >= 19) {
             ApplicationInfo ai = getApplicationInfo();
@@ -230,10 +231,29 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onPermissionRequest(final android.webkit.PermissionRequest request) {
-                // mikrofon / kamera: WebView'un kendi izin akisi
+                // Yalnizca kendi guvenli originimize mikrofon/kamera ver. WebView'un
+                // isteyebilecegi diger kaynaklar (MIDI, protected media vb.) reddedilir.
                 runOnUiThread(new Runnable() {
                     @Override public void run() {
-                        try { request.grant(request.getResources()); } catch (Exception ignored) {}
+                        try {
+                            Uri origin = request.getOrigin();
+                            if (origin == null || !"https".equalsIgnoreCase(origin.getScheme())
+                                    || !"appassets.kyvora".equalsIgnoreCase(origin.getHost())) {
+                                request.deny();
+                                return;
+                            }
+                            java.util.ArrayList<String> allowed = new java.util.ArrayList<>();
+                            for (String r : request.getResources()) {
+                                if (android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)
+                                        || android.webkit.PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) {
+                                    allowed.add(r);
+                                }
+                            }
+                            if (allowed.isEmpty()) request.deny();
+                            else request.grant(allowed.toArray(new String[allowed.size()]));
+                        } catch (Exception ignored) {
+                            try { request.deny(); } catch (Exception ignored2) {}
+                        }
                     }
                 });
             }
@@ -767,7 +787,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void requestMic() { askMicPermission(); }
+        public void requestMic() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() { askMicPermission(); }
+            });
+        }
 
         /** Izin kalici reddedildiyse kullaniciyi uygulama ayarlarina goturur. */
         @JavascriptInterface

@@ -3,8 +3,8 @@
 **End-to-end encrypted · no accounts · RAM-only messenger**
 _16 languages · auto-detected from your device · English by default_
 
-**APK:** [`apk/DocMind-Kyvora.apk`](apk/DocMind-Kyvora.apk) · 358 KB · Android 5.0+ · imzalı (v1+v2+v3)
-Sürüm **1.0.1** (versionCode 14) · `com.docmind.kyvora` · **16 dil**
+**APK:** [`apk/DocMind-Kyvora.apk`](apk/DocMind-Kyvora.apk) · 362 KB · Android 5.0+ · imzalı (v1+v2+v3)
+Sürüm **1.1** (versionCode 15) · `com.docmind.kyvora` · **16 dil**
 
 **Slogan:** _Nothing to leak. Nothing to hand over._ — Sızdıracak bir şey yok. Teslim edecek bir şey yok.
 _Powered by **DocMind**_
@@ -418,7 +418,7 @@ yok) ve test aracı olarak tüm WebRTC boru hattı gerçek protokollerle çalı�
 ---
 
 
-## v1.0.1 (güncel derleme) — Odaya giriş hatası, çoklu oturum/spam ve güvenlik düzeltmeleri
+## v1.0.1 (önceki derleme) — Odaya giriş hatası, çoklu oturum/spam ve güvenlik düzeltmeleri
 
 ### Odaya giriş başarısız oluyordu (kök neden)
 Host telefonda Wi-Fi varsa LAN köprüsü (`LanHub`, port 8791) otomatik açılıyor ve host'un
@@ -455,10 +455,31 @@ sonunda "Bu kodla oda yok" hatası alıyordu.
 > **Not:** ağ protokolü değişti (imzalı zarflar). Yeni sürüm eski sürümle aynı odada çalışmaz;
 > odadaki tüm cihazlar güncellenmelidir.
 
+## v1.1 — Atılma temizliği ve gönderen kimliği güvenliği
+
+- Bir üye atıldığında/ayrıldığında o üyeye ait `typing…` durumu anında silinir. Kayıp
+  `typing:false` paketleri için üye başına 4 saniyelik emniyet zaman aşımı vardır.
+- Arama taraflarından biri atılırsa WebRTC bağlantısı, mikrofon/kamera izleri, WebAudio,
+  Android arama modu ve foreground service beklemeden kapanır. Geç tamamlanan izin/kamera
+  işlemleri `epoch` kontrolüyle eski aramayı yeniden diriltemez.
+- Relay roster'ından silinen veya `left` olayı alınan arama tarafı da aynı merkezi temizlik
+  akışından geçer. Gelen `bye` artık yeni bir `bye` üretmez.
+- Auto mod zarfları oda HMAC'ine ek olarak oturuma özel **ECDSA P-256** anahtarıyla
+  imzalanır; üye kimliği açık anahtar özetidir. Bir oda üyesi başka bir üyeyi/host'u taklit
+  ederek `kick`, `close` veya `settings` paketi üretemez. MQTT konusu `kyvora/2` oldu.
+- Host roster'ı yetkilidir; host olmayan üyelerin sahte tam liste dayatması ve canlı host
+  varken sahte host devri engellendi.
+- Relay; mesaj, çağrı, hedef ve silme alanlarını boyut/tür açısından doğrular. Host sessizlik
+  sayacını yalnızca gerçek host etkinliği yeniler; boş odanın eski roster'ı yeni odaya taşınmaz.
+- Android WebView yalnızca `https://appassets.kyvora` originine mikrofon/kamera izni verir;
+  Safe Browsing açık, gereksiz `file://` erişimi kapalıdır.
+
+> Protokol `kyvora/2` olduğu için Auto modda odadaki bütün cihazlar v1.1'e güncellenmelidir.
+
 ## 🛠 Geliştirmeye devam etmek (sıfırdan derleme)
 
 Repo **eksiksiz**: temiz bir `git clone` alıp aşağıdaki adımlarla APK üretebilirsin.
-Doğrulandı — klonlanan klasörde `./build.sh` çalıştırıldı, **birebir aynı 321.038 baytlık imzalı APK** üretildi.
+Doğrulandı — klonlanan klasörde `./build.sh` çalıştırıldı, **361.998 baytlık imzalı APK** üretildi.
 
 ### Nerede ne var
 
@@ -469,7 +490,7 @@ Doğrulandı — klonlanan klasörde `./build.sh` çalıştırıldı, **birebir 
 | `android/AOSP/` | Derlemede kullanılan gerçek Android kaynakları: `MainActivity.java`, `CallService.java`, `AndroidManifest.xml`, `res/` (ikonlar, tema) |
 | `android/` (kök) | apktool ile açılmış inceleme kopyası — derlemede **kullanılmaz**, referans içindir |
 | `build.sh` | Derleme zinciri: `aapt2 → javac → R8/d8 → zipalign → apksigner` |
-| `keystore/kyvora.jks` | İmza anahtarı (alias `kyvora`, parola `kyvora2026`) — **aynı anahtarla imzalamazsan güncelleme kurulamaz** |
+| `keystore/kyvora.jks` | Eski kurulumlarla güncelleme uyumluluğu için tutulan **açık/legacy** anahtar; üretim sırrı sayılmaz |
 | `server/` | Opsiyonel kendi relay'in (Node.js, RAM-only, sıfır kayıt) + `Dockerfile`, `Caddyfile`, systemd servisi |
 | `render.yaml` | Relay'i Render.com'a tek tıkla kurma yapılandırması |
 | `apk/` | Derlenmiş imzalı APK |
@@ -479,7 +500,7 @@ Doğrulandı — klonlanan klasörde `./build.sh` çalıştırıldı, **birebir 
 ### Ön koşullar
 
 ```bash
-# Java 21 (veya 17)
+# JDK 11+ (17 veya 21 önerilir)
 sudo apt install openjdk-21-jdk
 
 # Android komut satırı araçları: build-tools 34.0.0 + platform android-34
@@ -508,16 +529,28 @@ cd kyvora
 
 Çıktı: `apk/DocMind-Kyvora.apk` (+ üst klasöre bir kopya).
 
-**İmza uyarısı:** `build.sh` içindeki `KS`/`KEYPASS` değerleri repodaki keystore'u kullanır.
-Kendi anahtarınla imzalarsan (`keytool -genkeypair ...`), Android eski sürümün üzerine
-kuruluma izin vermez — kullanıcılar önce uygulamayı kaldırmak zorunda kalır.
+**Kritik imza uyarısı:** Repoda daha önce yayımlanmış `keystore/kyvora.jks` ve parolası
+herkese açıktır; bu anahtar güvenli bir üretim sırrı değildir. Mevcut kurulumların üzerine
+güncelleme yapılabilmesi için varsayılan derleme hâlâ bu legacy anahtarı kullanır. Yeni ve
+güvenli bir dağıtım hattında anahtar ile parolaları repoya koymadan ver:
+
+```bash
+KYVORA_KEYSTORE=/gizli/release.jks \
+KYVORA_KEY_ALIAS=release \
+KYVORA_STOREPASS='...' \
+KYVORA_KEYPASS='...' \
+./build.sh
+```
+
+Yeni anahtarla imzalanan APK eski imzanın üzerine doğrudan kurulamaz. Paket/imza geçişi ve
+mevcut kullanıcıların güncelleme yolu yayınlanmadan önce ayrıca planlanmalıdır.
 
 ### Sürüm numarasını yükseltmek
 
 `build.sh` içindeki iki satırı değiştir, sonra derle:
 
 ```bash
---version-code 14 --version-name 1.0.1
+--version-code 15 --version-name 1.1
 ```
 
 `version-code` her yayında **artmalı** (Android güncellemeyi buna göre kabul eder).
@@ -535,7 +568,7 @@ kuruluma izin vermez — kullanıcılar önce uygulamayı kaldırmak zorunda kal
 ### Relay (opsiyonel kendi sunucun)
 
 ```bash
-cd server && npm install && npm start     # varsayılan port 8787
+cd server && npm ci && npm start          # varsayılan port 8787
 ```
 
 Uygulama varsayılan olarak **Auto** modunda genel broker'ları kullanır; kendi relay'ini

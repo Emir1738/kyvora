@@ -3,7 +3,6 @@
 *.dex
 /tmp-*
 node_modules/
-package-lock.json
 
 # android build output (APK is intentionally committed for direct download)
 android/AOSP/assets/www/vendor/mqtt.min.js
