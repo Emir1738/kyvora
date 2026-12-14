@@ -869,7 +869,7 @@ const STR = {
     deleteRoom:'Delete this room', deleteRoomNote:'Deletes the room for everyone instantly. All messages are erased from every device.',
     deleteForAll:'Delete for everyone', decline:'Decline', accept:'Accept', endCall:'End call', knockIncoming:'{n} wants to join',
     allow:'Allow', deny:'Deny', knockWait:'Waiting for the host to approve…', knockDenied:'The host declined your request.',
-    knockTimeout:'No answer from the host.', callTitle:'Voice call', callOutgoing:'Calling…', callIncoming:'Incoming call…', callVideo:'Video call', videoIncoming:'Incoming video call…', camOn:'Camera on', camOff:'Camera off', camSwitch:'Switch camera', camDenied:'Camera unavailable — continuing with audio',
+    knockTimeout:'No answer from the host.', hostUnavailable:'The host could not be reached. Make sure the host\'s room is active and online, then try again.', callTitle:'Voice call', callOutgoing:'Calling…', callIncoming:'Incoming call…', callVideo:'Video call', videoIncoming:'Incoming video call…', camOn:'Camera on', camOff:'Camera off', camSwitch:'Switch camera', camDenied:'Camera unavailable — continuing with audio',
     callBusy:'Someone is already calling.', callEnded:'Call ended', callNoAnswer:'No answer', callUnsupported:'Voice calls are not supported on this device.',
     callSpam:'Please wait a moment before calling again.', micDenied:'Microphone permission denied.', holdToRecord:'Hold to record',
     recording:'Recording…', releaseToSend:'Release to send', voiceMessage:'Voice message', burnOnce:'ONE-TIME', burned:'Opened once — deleted',
@@ -940,7 +940,7 @@ const STR = {
     approveJoinShort:'Odaya girmek isteyen herkesi host onaylar', optNote:'İkisini de daha sonra oda ayarlarından değiştirebilirsin.',
     deleteRoom:'Odayı sil', deleteRoomNote:'Odayı herkes için anında siler. Tüm mesajlar her cihazdan silinir.', deleteForAll:'Herkesten sil',
     decline:'Reddet', accept:'Kabul', endCall:'Aramayı bitir', knockIncoming:'{n} katılmak istiyor', allow:'İzin ver',
-    deny:'Reddet', knockWait:'Host’un onayı bekleniyor…', knockDenied:'Host isteğini reddetti.', knockTimeout:'Host’tan yanıt gelmedi.',
+    deny:'Reddet', knockWait:'Host’un onayı bekleniyor…', knockDenied:'Host isteğini reddetti.', knockTimeout:'Host’tan yanıt gelmedi.', hostUnavailable:'Host tarafına ulaşılamadı. Host odasının aktif ve çevrimiçi olduğundan emin olup tekrar deneyin.',
     callTitle:'Sesli arama', callOutgoing:'Aranıyor…', callIncoming:'Gelen arama…', callVideo:'Görüntülü arama', videoIncoming:'Görüntülü arama geliyor…', camOn:'Kamera açık', camOff:'Kamera kapalı', camSwitch:'Kamerayı değiştir', camDenied:'Kamera kullanılamıyor — sesle devam ediyor', callBusy:'Şu anda biri arıyor.',
     callEnded:'Arama bitti', callNoAnswer:'Yanıt yok', callUnsupported:'Bu cihazda sesli arama desteklenmiyor.', callSpam:'Tekrar aramak için biraz bekle.',
     micDenied:'Mikrofon izni verilmedi.', holdToRecord:'Kayıt için basılı tut', recording:'Kaydediliyor…', releaseToSend:'Bırakınca gönder',
@@ -1015,7 +1015,7 @@ const STR = {
     deleteRoom:'Eliminar esta sala', deleteRoomNote:'Elimina la sala para todos al instante. Todos los mensajes se borran de cada dispositivo.',
     deleteForAll:'Eliminar para todos', decline:'Rechazar', accept:'Aceptar', endCall:'Colgar', knockIncoming:'{n} quiere entrar',
     allow:'Permitir', deny:'Denegar', knockWait:'Esperando la aprobación del anfitrión…', knockDenied:'El anfitrión rechazó tu solicitud.',
-    knockTimeout:'El anfitrión no respondió.', callTitle:'Llamada de voz', callOutgoing:'Llamando…', callIncoming:'Llamada entrante…', callVideo:'Videollamada', videoIncoming:'Videollamada entrante…', camOn:'Cámara activada', camOff:'Cámara desactivada', camSwitch:'Cambiar cámara', camDenied:'Cámara no disponible — se continúa con audio',
+    knockTimeout:'El anfitrión no respondió.', hostUnavailable:'No se pudo contactar con el anfitrión. Mantén su sala activa y en línea, e inténtalo de nuevo.', callTitle:'Llamada de voz', callOutgoing:'Llamando…', callIncoming:'Llamada entrante…', callVideo:'Videollamada', videoIncoming:'Videollamada entrante…', camOn:'Cámara activada', camOff:'Cámara desactivada', camSwitch:'Cambiar cámara', camDenied:'Cámara no disponible — se continúa con audio',
     callBusy:'Alguien ya está llamando.', callEnded:'Llamada finalizada', callNoAnswer:'Sin respuesta', callUnsupported:'Este dispositivo no admite llamadas de voz.',
     callSpam:'Espera un momento antes de volver a llamar.', micDenied:'Permiso de micrófono denegado.', holdToRecord:'Mantén para grabar',
     recording:'Grabando…', releaseToSend:'Suelta para enviar', voiceMessage:'Nota de voz', burnOnce:'UN SOLO USO', burned:'Abierto una vez — eliminado',
@@ -1093,7 +1093,7 @@ const STR = {
     deleteRoom:'Supprimer cette salle', deleteRoomNote:'Supprime la salle pour tous instantanément. Tous les messages sont effacés de chaque appareil.',
     deleteForAll:'Supprimer pour tous', decline:'Refuser', accept:'Accepter', endCall:'Raccrocher', knockIncoming:'{n} veut entrer',
     allow:'Autoriser', deny:'Refuser', knockWait:'En attente de l’hôte…', knockDenied:'L’hôte a refusé ta demande.',
-    knockTimeout:'Aucune réponse de l’hôte.', callTitle:'Appel vocal', callOutgoing:'Appel…', callIncoming:'Appel entrant…', callVideo:'Appel vidéo', videoIncoming:'Appel vidéo entrant…', camOn:'Caméra activée', camOff:'Caméra désactivée', camSwitch:'Changer de caméra', camDenied:'Caméra indisponible — appel audio poursuivi',
+    knockTimeout:'Aucune réponse de l’hôte.', hostUnavailable:'Impossible de joindre l’hôte. Gardez sa salle active et en ligne, puis réessayez.', callTitle:'Appel vocal', callOutgoing:'Appel…', callIncoming:'Appel entrant…', callVideo:'Appel vidéo', videoIncoming:'Appel vidéo entrant…', camOn:'Caméra activée', camOff:'Caméra désactivée', camSwitch:'Changer de caméra', camDenied:'Caméra indisponible — appel audio poursuivi',
     callBusy:'Quelqu’un appelle déjà.', callEnded:'Appel terminé', callNoAnswer:'Pas de réponse', callUnsupported:'Les appels vocaux ne sont pas pris en charge sur cet appareil.',
     callSpam:'Attends un instant avant de rappeler.', micDenied:'Autorisation micro refusée.', holdToRecord:'Maintiens pour enregistrer',
     recording:'Enregistrement…', releaseToSend:'Relâche pour envoyer', voiceMessage:'Note vocale', burnOnce:'USAGE UNIQUE',
@@ -1170,7 +1170,7 @@ const STR = {
     deleteRoom:'Diesen Raum löschen', deleteRoomNote:'Löscht den Raum sofort für alle. Alle Nachrichten werden von jedem Gerät entfernt.',
     deleteForAll:'Für alle löschen', decline:'Ablehnen', accept:'Annehmen', endCall:'Auflegen', knockIncoming:'{n} möchte beitreten',
     allow:'Zulassen', deny:'Ablehnen', knockWait:'Warte auf die Freigabe des Hosts…', knockDenied:'Der Host hat deine Anfrage abgelehnt.',
-    knockTimeout:'Keine Antwort vom Host.', callTitle:'Sprachanruf', callOutgoing:'Rufe an…', callIncoming:'Eingehender Anruf…', callVideo:'Videoanruf', videoIncoming:'Eingehender Videoanruf…', camOn:'Kamera an', camOff:'Kamera aus', camSwitch:'Kamera wechseln', camDenied:'Kamera nicht verfügbar — Audio geht weiter',
+    knockTimeout:'Keine Antwort vom Host.', hostUnavailable:'Der Host konnte nicht erreicht werden. Stelle sicher, dass sein Raum aktiv und online ist, und versuche es erneut.', callTitle:'Sprachanruf', callOutgoing:'Rufe an…', callIncoming:'Eingehender Anruf…', callVideo:'Videoanruf', videoIncoming:'Eingehender Videoanruf…', camOn:'Kamera an', camOff:'Kamera aus', camSwitch:'Kamera wechseln', camDenied:'Kamera nicht verfügbar — Audio geht weiter',
     callBusy:'Jemand telefoniert bereits.', callEnded:'Anruf beendet', callNoAnswer:'Keine Antwort', callUnsupported:'Sprachanrufe werden auf diesem Gerät nicht unterstützt.',
     callSpam:'Warte einen Moment, bevor du erneut anrufst.', micDenied:'Mikrofonzugriff verweigert.', holdToRecord:'Zum Aufnehmen halten',
     recording:'Aufnahme…', releaseToSend:'Zum Senden loslassen', voiceMessage:'Sprachnachricht', burnOnce:'EINMALIG',
@@ -1242,7 +1242,7 @@ const STR = {
     approveJoinShort:'المضيف يوافق على كل من يريد الدخول', optNote:'يمكنك تغيير الاثنين لاحقًا في إعدادات الغرفة.', deleteRoom:'حذف هذه الغرفة',
     deleteRoomNote:'يحذف الغرفة للجميع فورًا. تُمسح كل الرسائل من كل جهاز.', deleteForAll:'حذف للجميع', decline:'رفض',
     accept:'قبول', endCall:'إنهاء المكالمة', knockIncoming:'{n} يريد الانضمام', allow:'السماح', deny:'منع', knockWait:'بانتظار موافقة المضيف…',
-    knockDenied:'رفض المضيف طلبك.', knockTimeout:'لا رد من المضيف.', callTitle:'مكالمة صوتية', callOutgoing:'جارٍ الاتصال…',
+    knockDenied:'رفض المضيف طلبك.', knockTimeout:'لا رد من المضيف.', hostUnavailable:'تعذّر الوصول إلى المضيف. تأكد من أن غرفة المضيف نشطة ومتّصلة، ثم حاول مجددًا.', callTitle:'مكالمة صوتية', callOutgoing:'جارٍ الاتصال…',
     callIncoming:'مكالمة واردة…', callVideo:'مكالمة فيديو', videoIncoming:'مكالمة فيديو واردة…', camOn:'الكاميرا مفتوحة', camOff:'الكاميرا مغلقة', camSwitch:'تبديل الكاميرا', camDenied:'الكاميرا غير متاحة — نكمل بالصوت', callBusy:'هناك من يتصل بالفعل.', callEnded:'انتهت المكالمة', callNoAnswer:'لا رد',
     callUnsupported:'المكالمات الصوتية غير مدعومة على هذا الجهاز.', callSpam:'انتظر قليلًا قبل الاتصال مرة أخرى.', micDenied:'تم رفض إذن الميكروفون.',
     holdToRecord:'اضغط باستمرار للتسجيل', recording:'جارٍ التسجيل…', releaseToSend:'اترك للإرسال', voiceMessage:'رسالة صوتية',
@@ -1315,7 +1315,7 @@ const STR = {
     deleteRoom:'Удалить эту комнату', deleteRoomNote:'Мгновенно удаляет комнату для всех. Все сообщения стираются с каждого устройства.',
     deleteForAll:'Удалить для всех', decline:'Отклонить', accept:'Принять', endCall:'Завершить', knockIncoming:'{n} хочет войти',
     allow:'Разрешить', deny:'Запретить', knockWait:'Ожидание одобрения хоста…', knockDenied:'Хост отклонил ваш запрос.',
-    knockTimeout:'Хост не ответил.', callTitle:'Голосовой вызов', callOutgoing:'Вызов…', callIncoming:'Входящий вызов…', callVideo:'Видеозвонок', videoIncoming:'Входящий видеозвонок…', camOn:'Камера включена', camOff:'Камера выключена', camSwitch:'Сменить камеру', camDenied:'Камера недоступна — продолжаем со звуком',
+    knockTimeout:'Хост не ответил.', hostUnavailable:'Не удалось связаться с хостом. Убедитесь, что его комната активна и в сети, затем повторите попытку.', callTitle:'Голосовой вызов', callOutgoing:'Вызов…', callIncoming:'Входящий вызов…', callVideo:'Видеозвонок', videoIncoming:'Входящий видеозвонок…', camOn:'Камера включена', camOff:'Камера выключена', camSwitch:'Сменить камеру', camDenied:'Камера недоступна — продолжаем со звуком',
     callBusy:'Кто-то уже звонит.', callEnded:'Вызов завершён', callNoAnswer:'Нет ответа', callUnsupported:'Голосовые вызовы не поддерживаются на этом устройстве.',
     callSpam:'Подождите немного перед повторным вызовом.', micDenied:'Доступ к микрофону запрещён.', holdToRecord:'Удерживайте для записи',
     recording:'Запись…', releaseToSend:'Отпустите для отправки', voiceMessage:'Голосовое сообщение', burnOnce:'ОДНОРАЗОВОЕ',
@@ -1375,7 +1375,7 @@ const STR = {
     privacyLock:'阻止截屏与录屏', privacyLockNote:'房间打开时，本应用的截屏、录屏和屏幕共享会被阻止，最近任务预览也会被隐藏。', privacyLockShort:'阻止截屏、录屏与屏幕共享',
     approveJoin:'审批加入', approveJoinNote:'新成员需要房主批准后才能进入。', approveJoinShort:'房主审批每位想加入的人', optNote:'两项都可以稍后在房间设置中更改。',
     deleteRoom:'删除此房间', deleteRoomNote:'立即为所有人删除房间。所有消息都会从每台设备上清除。', deleteForAll:'为所有人删除', decline:'拒绝', accept:'接听',
-    endCall:'挂断', knockIncoming:'{n} 想加入', allow:'允许', deny:'拒绝', knockWait:'正在等待房主批准…', knockDenied:'房主拒绝了你的请求。', knockTimeout:'房主没有回应。',
+    endCall:'挂断', knockIncoming:'{n} 想加入', allow:'允许', deny:'拒绝', knockWait:'正在等待房主批准…', knockDenied:'房主拒绝了你的请求。', knockTimeout:'房主没有回应。', hostUnavailable:'无法连接房主。请确认房主的房间仍处于活动和在线状态，然后重试。',
     callTitle:'语音通话', callOutgoing:'正在呼叫…', callIncoming:'来电…', callVideo:'视频通话', videoIncoming:'视频通话来电…', camOn:'摄像头开', camOff:'摄像头关', camSwitch:'切换摄像头', camDenied:'摄像头不可用 — 继续语音', callBusy:'已经有人在通话。', callEnded:'通话已结束', callNoAnswer:'无人接听',
     callUnsupported:'此设备不支持语音通话。', callSpam:'请稍后再呼叫。', micDenied:'麦克风权限被拒绝。', holdToRecord:'按住录音', recording:'录音中…',
     releaseToSend:'松开即可发送', voiceMessage:'语音消息', burnOnce:'一次性', burned:'已查看一次——已删除', viewOnce:'查看一次', listenOnce:'收听一次',
@@ -1426,7 +1426,7 @@ const STR = {
     privacyLockShort:'スクリーンショット・録画・画面共有をブロック', approveJoin:'承認制の入室', approveJoinNote:'新しいメンバーはホストの承認が必要です。', approveJoinShort:'入室したい全員をホストが承認',
     optNote:'どちらも後でルーム設定から変更できます。', deleteRoom:'このルームを削除', deleteRoomNote:'全員のルームを即座に削除します。すべてのメッセージが各端末から消えます。', deleteForAll:'全員から削除',
     decline:'拒否', accept:'応答', endCall:'終了', knockIncoming:'{n} が参加を希望しています', allow:'許可', deny:'拒否', knockWait:'ホストの承認を待っています…',
-    knockDenied:'ホストがリクエストを拒否しました。', knockTimeout:'ホストから応答がありません。', callTitle:'音声通話', callOutgoing:'発信中…', callIncoming:'着信…', callVideo:'ビデオ通話', videoIncoming:'着信ビデオ通話…', camOn:'カメラオン', camOff:'カメラオフ', camSwitch:'カメラ切替', camDenied:'カメラ利用不可 — 通話は音声で継続',
+    knockDenied:'ホストがリクエストを拒否しました。', knockTimeout:'ホストから応答がありません。', hostUnavailable:'ホストに接続できませんでした。ホスト側でルームが有効かつオンラインであることを確認して、もう一度お試しください。', callTitle:'音声通話', callOutgoing:'発信中…', callIncoming:'着信…', callVideo:'ビデオ通話', videoIncoming:'着信ビデオ通話…', camOn:'カメラオン', camOff:'カメラオフ', camSwitch:'カメラ切替', camDenied:'カメラ利用不可 — 通話は音声で継続',
     callBusy:'すでに通話中です。', callEnded:'通話終了', callNoAnswer:'応答なし', callUnsupported:'この端末では音声通話に対応していません。', callSpam:'少し待ってからかけ直してください。',
     micDenied:'マイクの許可が拒否されました。', holdToRecord:'長押しで録音', recording:'録音中…', releaseToSend:'離して送信', voiceMessage:'ボイスメッセージ',
     burnOnce:'1回限り', burned:'1回開いて削除されました', viewOnce:'1回だけ見る', listenOnce:'1回だけ聴く', deletedForAll:'メッセージを削除しました', longPressHint:'メッセージを長押しで削除',
@@ -1481,7 +1481,7 @@ const STR = {
     approveJoin:'승인 후 입장', approveJoinNote:'새 멤버는 호스트의 승인이 필요합니다.', approveJoinShort:'호스트가 모든 입장을 승인', optNote:'둘 다 나중에 방 설정에서 변경할 수 있습니다.',
     deleteRoom:'이 방 삭제', deleteRoomNote:'모든 사람의 방을 즉시 삭제합니다. 모든 메시지가 각 기기에서 지워집니다.', deleteForAll:'모두에게서 삭제', decline:'거절',
     accept:'받기', endCall:'끊기', knockIncoming:'{n} 님이 참여를 원합니다', allow:'허용', deny:'거절', knockWait:'호스트의 승인을 기다리는 중…',
-    knockDenied:'호스트가 요청을 거절했습니다.', knockTimeout:'호스트의 응답이 없습니다.', callTitle:'음성 통화', callOutgoing:'거는 중…', callIncoming:'수신 전화…', callVideo:'영상 통화', videoIncoming:'영상 통화 수신…', camOn:'카메라 켜짐', camOff:'카메라 꺼짐', camSwitch:'카메라 전환', camDenied:'카메라 사용 불가 — 음성으로 계속',
+    knockDenied:'호스트가 요청을 거절했습니다.', knockTimeout:'호스트의 응답이 없습니다.', hostUnavailable:'호스트에 연결할 수 없습니다. 호스트의 방이 활성 상태이며 온라인인지 확인한 후 다시 시도하세요.', callTitle:'음성 통화', callOutgoing:'거는 중…', callIncoming:'수신 전화…', callVideo:'영상 통화', videoIncoming:'영상 통화 수신…', camOn:'카메라 켜짐', camOff:'카메라 꺼짐', camSwitch:'카메라 전환', camDenied:'카메라 사용 불가 — 음성으로 계속',
     callBusy:'이미 누군가 통화 중입니다.', callEnded:'통화 종료', callNoAnswer:'응답 없음', callUnsupported:'이 기기에서는 음성 통화를 지원하지 않습니다.',
     callSpam:'잠시 후 다시 걸어주세요.', micDenied:'마이크 권한이 거부되었습니다.', holdToRecord:'길게 눌러 녹음', recording:'녹음 중…', releaseToSend:'놓으면 전송',
     voiceMessage:'음성 메시지', burnOnce:'1회용', burned:'한 번 열었고 삭제되었습니다', viewOnce:'한 번 보기', listenOnce:'한 번 듣기', deletedForAll:'메시지가 삭제되었습니다',
@@ -1547,7 +1547,7 @@ const STR = {
     deleteRoom:'Excluir esta sala', deleteRoomNote:'Exclui a sala para todos na hora. Todas as mensagens somem de cada aparelho.',
     deleteForAll:'Excluir para todos', decline:'Recusar', accept:'Aceitar', endCall:'Desligar', knockIncoming:'{n} quer entrar',
     allow:'Permitir', deny:'Negar', knockWait:'Aguardando aprovação do anfitrião…', knockDenied:'O anfitrião recusou seu pedido.',
-    knockTimeout:'Sem resposta do anfitrião.', callTitle:'Chamada de voz', callOutgoing:'Chamando…', callIncoming:'Chamada recebida…', callVideo:'Chamada de vídeo', videoIncoming:'Chamada de vídeo recebida…', camOn:'Câmera ligada', camOff:'Câmera desligada', camSwitch:'Alternar câmara', camDenied:'Câmera indisponível — continuando com áudio',
+    knockTimeout:'Sem resposta do anfitrião.', hostUnavailable:'Não foi possível contactar o anfitrião. Mantenha a sala ativa e online e tente novamente.', callTitle:'Chamada de voz', callOutgoing:'Chamando…', callIncoming:'Chamada recebida…', callVideo:'Chamada de vídeo', videoIncoming:'Chamada de vídeo recebida…', camOn:'Câmera ligada', camOff:'Câmera desligada', camSwitch:'Alternar câmara', camDenied:'Câmera indisponível — continuando com áudio',
     callBusy:'Alguém já está chamando.', callEnded:'Chamada encerrada', callNoAnswer:'Sem resposta', callUnsupported:'Chamadas de voz não são suportadas neste aparelho.',
     callSpam:'Aguarde um instante antes de ligar de novo.', micDenied:'Permissão de microfone negada.', holdToRecord:'Segure para gravar',
     recording:'Gravando…', releaseToSend:'Solte para enviar', voiceMessage:'Mensagem de voz', burnOnce:'USO ÚNICO', burned:'Aberto uma vez — excluído',
@@ -1622,7 +1622,7 @@ const STR = {
     deleteRoom:'Elimina questa stanza', deleteRoomNote:'Elimina subito la stanza per tutti. Tutti i messaggi vengono cancellati da ogni dispositivo.',
     deleteForAll:'Elimina per tutti', decline:'Rifiuta', accept:'Accetta', endCall:'Chiudi', knockIncoming:'{n} vuole entrare',
     allow:'Consenti', deny:'Nega', knockWait:'In attesa dell’approvazione dell’host…', knockDenied:'L’host ha rifiutato la tua richiesta.',
-    knockTimeout:'Nessuna risposta dall’host.', callTitle:'Chiamata vocale', callOutgoing:'Chiamata…', callIncoming:'Chiamata in arrivo…', callVideo:'Videochiamata', videoIncoming:'Videochiamata in arrivo…', camOn:'Camera accesa', camOff:'Camera spenta', camSwitch:'Cambia fotocamera', camDenied:'Camera non disponibile — si continua in audio',
+    knockTimeout:'Nessuna risposta dall’host.', hostUnavailable:'Impossibile contattare l’host. Verifica che la sua stanza sia attiva e online, quindi riprova.', callTitle:'Chiamata vocale', callOutgoing:'Chiamata…', callIncoming:'Chiamata in arrivo…', callVideo:'Videochiamata', videoIncoming:'Videochiamata in arrivo…', camOn:'Camera accesa', camOff:'Camera spenta', camSwitch:'Cambia fotocamera', camDenied:'Camera non disponibile — si continua in audio',
     callBusy:'Qualcuno sta già chiamando.', callEnded:'Chiamata terminata', callNoAnswer:'Nessuna risposta', callUnsupported:'Le chiamate vocali non sono supportate su questo dispositivo.',
     callSpam:'Attendi un momento prima di richiamare.', micDenied:'Permesso microfono negato.', holdToRecord:'Tieni per registrare',
     recording:'Registrazione…', releaseToSend:'Rilascia per inviare', voiceMessage:'Messaggio vocale', burnOnce:'USO UNICO',
@@ -1699,7 +1699,7 @@ const STR = {
     deleteRoom:'Deze kamer verwijderen', deleteRoomNote:'Verwijdert de kamer direct voor iedereen. Alle berichten worden van elk apparaat gewist.',
     deleteForAll:'Voor iedereen verwijderen', decline:'Weigeren', accept:'Aannemen', endCall:'Ophangen', knockIncoming:'{n} wil deelnemen',
     allow:'Toestaan', deny:'Weigeren', knockWait:'Wachten op goedkeuring van de host…', knockDenied:'De host heeft je verzoek geweigerd.',
-    knockTimeout:'Geen antwoord van de host.', callTitle:'Spraakoproep', callOutgoing:'Bellen…', callIncoming:'Inkomend gesprek…', callVideo:'Video-oproep', videoIncoming:'Inkomende video-oproep…', camOn:'Camera aan', camOff:'Camera uit', camSwitch:'Camera wisselen', camDenied:'Camera niet beschikbaar — audio gaat door',
+    knockTimeout:'Geen antwoord van de host.', hostUnavailable:'De host kon niet worden bereikt. Zorg dat de kamer van de host actief en online is en probeer opnieuw.', callTitle:'Spraakoproep', callOutgoing:'Bellen…', callIncoming:'Inkomend gesprek…', callVideo:'Video-oproep', videoIncoming:'Inkomende video-oproep…', camOn:'Camera aan', camOff:'Camera uit', camSwitch:'Camera wisselen', camDenied:'Camera niet beschikbaar — audio gaat door',
     callBusy:'Iemand is al aan het bellen.', callEnded:'Gesprek beëindigd', callNoAnswer:'Geen antwoord', callUnsupported:'Spraakoproepen worden niet ondersteund op dit apparaat.',
     callSpam:'Wacht even voordat je opnieuw belt.', micDenied:'Microfoontoestemming geweigerd.', holdToRecord:'Houd vast om op te nemen',
     recording:'Opnemen…', releaseToSend:'Loslaten om te verzenden', voiceMessage:'Spraakbericht', burnOnce:'EENMALIG',
@@ -1774,7 +1774,7 @@ const STR = {
     approveJoinShort:'Host zatwierdza każdego, kto chce wejść', optNote:'Oba ustawienia możesz zmienić później w ustawieniach pokoju.',
     deleteRoom:'Usuń ten pokój', deleteRoomNote:'Usuwa pokój natychmiast dla wszystkich. Wszystkie wiadomości znikają z każdego urządzenia.',
     deleteForAll:'Usuń dla wszystkich', decline:'Odrzuć', accept:'Odbierz', endCall:'Zakończ', knockIncoming:'{n} chce dołączyć',
-    allow:'Zezwól', deny:'Odmów', knockWait:'Czekam na zgodę hosta…', knockDenied:'Host odrzucił Twoją prośbę.', knockTimeout:'Brak odpowiedzi hosta.',
+    allow:'Zezwól', deny:'Odmów', knockWait:'Czekam na zgodę hosta…', knockDenied:'Host odrzucił Twoją prośbę.', knockTimeout:'Brak odpowiedzi hosta.', hostUnavailable:'Nie można połączyć się z hostem. Upewnij się, że jego pokój jest aktywny i online, a następnie spróbuj ponownie.',
     callTitle:'Połączenie głosowe', callOutgoing:'Dzwonię…', callIncoming:'Połączenie przychodzące…', callVideo:'Połączenie wideo', videoIncoming:'Przychodzące połączenie wideo…', camOn:'Kamera włączona', camOff:'Kamera wyłączona', camSwitch:'Zmień kamerę', camDenied:'Kamera niedostępna — kontynuacja z dźwiękiem', callBusy:'Ktoś już dzwoni.',
     callEnded:'Połączenie zakończone', callNoAnswer:'Brak odpowiedzi', callUnsupported:'Połączenia głosowe nie są obsługiwane na tym urządzeniu.',
     callSpam:'Poczekaj chwilę przed kolejnym dzwonieniem.', micDenied:'Odmówiono dostępu do mikrofonu.', holdToRecord:'Przytrzymaj, aby nagrać',
@@ -1850,7 +1850,7 @@ const STR = {
     deleteRoom:'Hapus ruang ini', deleteRoomNote:'Menghapus ruang untuk semua orang seketika. Semua pesan terhapus dari setiap perangkat.',
     deleteForAll:'Hapus untuk semua', decline:'Tolak', accept:'Terima', endCall:'Tutup', knockIncoming:'{n} ingin bergabung',
     allow:'Izinkan', deny:'Tolak', knockWait:'Menunggu persetujuan host…', knockDenied:'Host menolak permintaanmu.',
-    knockTimeout:'Tidak ada jawaban dari host.', callTitle:'Panggilan suara', callOutgoing:'Memanggil…', callIncoming:'Panggilan masuk…', callVideo:'Panggilan video', videoIncoming:'Panggilan video masuk…', camOn:'Kamera aktif', camOff:'Kamera nonaktif', camSwitch:'Ganti kamera', camDenied:'Kamera tidak tersedia — lanjut dengan audio',
+    knockTimeout:'Tidak ada jawaban dari host.', hostUnavailable:'Host tidak dapat dihubungi. Pastikan ruang host aktif dan online, lalu coba lagi.', callTitle:'Panggilan suara', callOutgoing:'Memanggil…', callIncoming:'Panggilan masuk…', callVideo:'Panggilan video', videoIncoming:'Panggilan video masuk…', camOn:'Kamera aktif', camOff:'Kamera nonaktif', camSwitch:'Ganti kamera', camDenied:'Kamera tidak tersedia — lanjut dengan audio',
     callBusy:'Seseorang sedang menelepon.', callEnded:'Panggilan berakhir', callNoAnswer:'Tidak ada jawaban', callUnsupported:'Panggilan suara tidak didukung di perangkat ini.',
     callSpam:'Tunggu sebentar sebelum menelepon lagi.', micDenied:'Izin mikrofon ditolak.', holdToRecord:'Tahan untuk merekam',
     recording:'Merekam…', releaseToSend:'Lepas untuk mengirim', voiceMessage:'Pesan suara', burnOnce:'SEKALI PAKAI',
@@ -1923,7 +1923,7 @@ const STR = {
     deleteRoom:'यह कमरा हटाएँ', deleteRoomNote:'सभी के लिए कमरा तुरंत हटा देता है। सभी संदेश हर डिवाइस से मिट जाते हैं।',
     deleteForAll:'सभी के लिए हटाएँ', decline:'अस्वीकार', accept:'स्वीकार', endCall:'काटें', knockIncoming:'{n} शामिल होना चाहते हैं',
     allow:'अनुमति', deny:'मना करें', knockWait:'होस्ट की स्वीकृति का इंतज़ार…', knockDenied:'होस्ट ने आपका अनुरोध अस्वीकार किया।',
-    knockTimeout:'होस्ट से कोई उत्तर नहीं।', callTitle:'वॉइस कॉल', callOutgoing:'कॉल हो रही है…', callIncoming:'आने वाली कॉल…', callVideo:'वीडियो कॉल', videoIncoming:'आने वाला वीडियो कॉल…', camOn:'कैमरा चालू', camOff:'कैमरा बंद', camSwitch:'कैमरा बदलें', camDenied:'कैमरा उपलब्ध नहीं — ऑडियो जारी',
+    knockTimeout:'होस्ट से कोई उत्तर नहीं।', hostUnavailable:'होस्ट से संपर्क नहीं हो सका। सुनिश्चित करें कि होस्ट का कमरा सक्रिय और ऑनलाइन है, फिर दोबारा कोशिश करें।', callTitle:'वॉइस कॉल', callOutgoing:'कॉल हो रही है…', callIncoming:'आने वाली कॉल…', callVideo:'वीडियो कॉल', videoIncoming:'आने वाला वीडियो कॉल…', camOn:'कैमरा चालू', camOff:'कैमरा बंद', camSwitch:'कैमरा बदलें', camDenied:'कैमरा उपलब्ध नहीं — ऑडियो जारी',
     callBusy:'कोई पहले से कॉल पर है।', callEnded:'कॉल समाप्त', callNoAnswer:'कोई उत्तर नहीं', callUnsupported:'इस डिवाइस पर वॉइस कॉल समर्थित नहीं है।',
     callSpam:'दोबारा कॉल करने से पहले थोड़ा रुकें।', micDenied:'माइक्रोफ़ोन अनुमति अस्वीकृत।', holdToRecord:'रिकॉर्ड करने के लिए दबाए रखें',
     recording:'रिकॉर्ड हो रहा है…', releaseToSend:'भेजने के लिए छोड़ें', voiceMessage:'वॉइस संदेश', burnOnce:'एक बार',
@@ -2051,6 +2051,28 @@ function screen(id){
     if(id!=='screenRoom' && typeof nativeSetSecure==='function'){
       window.__secureOn = false;
       if(window.KyvoraNative && window.KyvoraNative.setSecure) window.KyvoraNative.setSecure(false);
+    }
+  }catch(e){}
+}
+/* Android oda servisi yalnizca yasam dongusunu korur; kod, anahtar ve mesaj almaz. */
+function nativeRoomActive(on){
+  try{
+    if(window.KyvoraNative && window.KyvoraNative.setRoomActive){
+      window.KyvoraNative.setRoomActive(!!on, 'Kyvora');
+    }
+  }catch(e){}
+}
+function nativeJoinNotice(text){
+  try{
+    if(window.KyvoraNative && window.KyvoraNative.notifyJoinRequest){
+      window.KyvoraNative.notifyJoinRequest(cleanName(text||'')||'Join request');
+    }
+  }catch(e){}
+}
+function nativeClearJoinNotice(){
+  try{
+    if(window.KyvoraNative && window.KyvoraNative.clearJoinRequest){
+      window.KyvoraNative.clearJoinRequest();
     }
   }catch(e){}
 }
@@ -2752,6 +2774,15 @@ function aResolveDev(dev, from){
   }
   try{ forgetMember(old.id, true); }catch(e){}
 }
+/* Host'un katilani kendi yetkili roster'ina aldigina dair hedefli ACK.
+   ACK, oda HMAC'inin yaninda host'un ECDSA oturum imzasini da tasir. */
+function aJoinAck(to){
+  if(!to || !A.room || A.room.hostId!==S.memberId || !A.room.members[to]) return;
+  if(!rlTake('joinack:'+to,4,700)) return;
+  aNetSend({t:'mjoinack', from:S.memberId, to:to, members:aExport(),
+    hostId:S.memberId, hostSince:A.room.hostSince, hostReason:A.room.hostReason,
+    appr:!!ROOM_SET.approve, sec:!!ROOM_SET.secure, ts:aNow()});
+}
 function aWire(){
   var r=A.room;
   S.net.on('mjoin', function(m){
@@ -2795,7 +2826,21 @@ function aWire(){
       var lastP=A._probeAt[m.from]||0;
       if(aNow()-lastP>1500 && rlTake('probe',10,800)){
         A._probeAt[m.from]=aNow();
-        try{ aHeartbeat(); aFullSync(); }catch(e){}
+        /* Yoklama arka plandaki hosta geldiyse 30 sn kisitini bekleme: katilan
+           cihaz aktif host kimligini hemen dogrulayabilsin. */
+        try{ aHeartbeat(true); aFullSync(); }catch(e){}
+      }
+      return;
+    }
+    /* Yeni uyeyi yalnizca aktif host roster'a alabilir. Diger uyeler host'un
+       imzali tam roster'ini bekler; boylece tek yonlu/farkli listeler olusmaz. */
+    if(!ex && !iAmHost()) return;
+    /* Onayli odada mjoin paketi tek basina yetki DEĞILDIR. Host kullanicisi
+       izin vermeden dogrudan mjoin gondererek onay akisi atlanamaz. */
+    if(!ex && iAmHost() && ROOM_SET.approve &&
+       !(KNOCK_OK[m.from] && (aNow()-KNOCK_OK[m.from])<120000)){
+      if(!knocksShown() && rlTake('joinknock:'+m.from,2,2500)){
+        onServer({t:'knock', from:m.from, name:m.name});
       }
       return;
     }
@@ -2834,12 +2879,15 @@ function aWire(){
       if(m.tag){ A.tagOwner=A.tagOwner||{}; if(!A.tagOwner[m.tag]) A.tagOwner[m.tag]=m.from; }
       onServer({t:'sys', kind:'join', memberId:m.from});
       aHeartbeat(); aFullSync(); aPushRoster();
+      if(iAmHost()) aJoinAck(m.from);
     } else {
       ex.lastHb=aNow(); if(m.name) ex.name=m.name;
       if(!ex.joinSeq && m.joinSeq) ex.joinSeq=m.joinSeq;
       if(m.tag) ex.tag=m.tag; if(m.dev) ex.dev=m.dev;
       if(m.hostId) aAdoptHost(m.hostId, m.hostSince, m.hostReason);
       aPushRoster();
+      /* Ilk ACK kaybolduysa yinelenen mjoin yeni bir ACK uretir. */
+      if(iAmHost()) aJoinAck(m.from);
     }
   });
   /* KARSI TARAF CANLI MI? mesaj, yaziyor, kalp atisi, sinyal... hepsi "hayatta" demek.
@@ -2910,6 +2958,34 @@ function aWire(){
     }
     aPushRoster();
   });
+  S.net.on('mjoinack', function(m){
+    if(!m.from || m.from===S.memberId || m.to!==S.memberId) return;
+    if(aSeen(m.mid)) return;
+    var rr=A.room;
+    /* ACK yalnizca yoklamada belirlenen aktif host'tan ve onun kendi hostId
+       beyanindan kabul edilir; baska bir uye katilimi kesinlestiremez. */
+    if(!rr || !rr.hostId || m.from!==rr.hostId || m.hostId!==m.from) return;
+    var xs=Array.isArray(m.members)?m.members.slice(0,MAX_MEMBERS_AUTO):[];
+    var hasMe=false, hasHost=false;
+    for(var ai=0;ai<xs.length;ai++){
+      var x=xs[ai];
+      if(!x || typeof x.id!=='string' || !/^kv[A-Za-z0-9_-]{22}$/.test(x.id)) continue;
+      if(x.id===S.memberId) hasMe=true;
+      if(x.id===m.from) hasHost=true;
+    }
+    if(!hasMe || !hasHost) return;       // iki taraf da ayni roster'da olmali
+    adoptRoomSettings(m.appr, (m.secure!==undefined?m.secure:m.sec));
+    xs.forEach(function(x){
+      if(!x || typeof x.id!=='string' || !/^kv[A-Za-z0-9_-]{22}$/.test(x.id)) return;
+      if(A.gone[x.id] || A.bannedIds[x.id]) return;
+      var ex=rr.members[x.id];
+      if(!ex) rr.members[x.id]={id:x.id,name:x.name,joinSeq:x.joinSeq||99,lastHb:aNow(),connected:true,dev:x.dev||null};
+      else { ex.name=x.name||ex.name; ex.joinSeq=x.joinSeq||ex.joinSeq; ex.lastHb=aNow(); ex.connected=true; if(x.dev) ex.dev=x.dev; }
+    });
+    A.hostSawMe=aNow();
+    A.joinAck={hostId:m.from, members:xs, ts:aNow()};
+    aPushRoster();
+  });
   S.net.on('mstate', function(m){
     if(!m.from||m.from===S.memberId) return;
     if(!r.members[m.from]) return;        // roster'da olmayan kimlik liste dayatamaz
@@ -2933,7 +3009,10 @@ function aWire(){
     /* HOST'un tam listesi yetkilidir: bizde olup onda olmayan uyeleri sil */
     if(fromHost){
       var listed={}; stateMembers.forEach(function(x){ if(x&&x.id) listed[x.id]=1; });
-      if(listed[S.memberId]) A.hostSawMe=aNow();      /* host bizi odasinda goruyor */
+      if(listed[S.memberId]){
+        A.hostSawMe=aNow();                          /* host bizi odasinda goruyor */
+        A.joinAck={hostId:m.from, members:stateMembers, ts:aNow()};
+      }
       listed[S.memberId]=1;
       Object.keys(A.room.members).forEach(function(id){
         if(!listed[id]){ forgetMember(id, true); }
@@ -3179,6 +3258,34 @@ async function aRecover(){
   A.recovering=false;
 }
 
+/* Android foreground service bu giris noktasini 1,5 sn'de bir durter. Islev
+   kendi hiz sinirlarini uygular: arka planda heartbeat 10 sn, tam roster 20 sn.
+   Boylece WebView timer throttling host'u erisilemez yapmaz. */
+window.__kyvRoomPump=function(){
+  try{
+    if(!S.memberId || S.leaveCalled) return;
+    var now=aNow();
+    if(S.mode!=='server'){
+      if(!A.room) return;
+      if(now-(A.nativePumpAt||0)>10000){
+        A.nativePumpAt=now;
+        if(mqttUp()){ aHeartbeat(true); aFlush(); }
+        else if(!A.recovering) aRecover();
+      }
+      if(now-(A.nativeSyncAt||0)>20000){ A.nativeSyncAt=now; aFullSync(); }
+    } else {
+      if(now-(S._nativePumpAt||0)<10000) return;
+      S._nativePumpAt=now;
+      if(S.ws && S.ws.readyState===1){
+        try{ S.ws.send(JSON.stringify({t:'act'})); }catch(e){}
+      } else if(now-(S._nativeRetryAt||0)>5000){
+        S._nativeRetryAt=now;
+        try{ retry(); }catch(e){}
+      }
+    }
+  }catch(e){}
+};
+
 /* ---- acilis / katilma ---- */
 /* Baglanti: ILK BASARILI broker yeterli. Digerleri arkada denenmeye devam eder.
    (Onceki hata: uc broker'in HEPSI bekleniyordu; biri yavassa oda acilmiyordu.) */
@@ -3314,103 +3421,107 @@ async function autoOpen(mode, probeMs){
     return {t:'created', memberId:S.memberId, hostId:S.memberId, members:aExport()};
   }
 
-  // JOIN: yokla, cevaplari topla
+  // JOIN: yalnizca aktif host cevabi ve iki yonlu roster ACK ile tamamlanir.
   S._joinPending=true;
   S._knockGranted=false; S._knockDeniedByHost=false; S._knockMsg=null;
+  A.joinAck=null; A.hostSawMe=0;
   A.myTag = await nameTag(S.name);      // kalici isim etiketi (ban kontrolu icin)
   var maxSeqSeen=0, foundHost=null;
   var found=await new Promise(function(res){
     var done=false;
-    var to=setTimeout(function(){ if(!done){ done=true; res(false); } }, probeMs||25000);
+    var finish=function(ok){
+      if(done) return; done=true; clearTimeout(to); clearInterval(tick); res(ok);
+    };
+    var to=setTimeout(function(){ finish(false); }, probeMs||25000);
+    var inspect=function(m){
+      if(!m || !m.from || m.from===S.memberId) return;
+      if(m.joinSeq && m.joinSeq>maxSeqSeen) maxSeqSeen=m.joinSeq;
+      if(Array.isArray(m.members)){
+        m.members.forEach(function(x){ if(x && x.joinSeq>maxSeqSeen) maxSeqSeen=x.joinSeq; });
+      }
+      var hid=A.room && A.room.hostId;
+      /* Herhangi bir yabanci paket "oda bulundu" sayilmaz. Yalnizca roster'da
+         taninan ve kendi imzasi ile konusan aktif host yoklamayi tamamlar. */
+      if(hid && hid!==S.memberId && A.room.members[hid] && m.from===hid){
+        foundHost=hid; finish(true);
+      }
+    };
     S.net.send({t:'mjoin', from:S.memberId, name:sealed, tag:A.myTag, dev:A.myDev, probe:1});
-    /* onay istegini yoklamayi BEKLEMEDEN gonder: host daha erken gorsun.
-       Onay kapaliysa host bunu yok sayar. */
+    /* Onay istegini yoklamayla paralel yolla; host arka plandaysa bildirimi erken alir. */
     try{ aNetSend({t:'mknock', from:S.memberId, name:sealed, tag:A.myTag, dev:A.myDev, wantEntry:1, early:1}); }catch(e){}
     var tick=setInterval(function(){
       aNetSend({t:'mjoin', from:S.memberId, name:sealed, tag:A.myTag, dev:A.myDev, probe:1, seen:1});
     }, 1500);
-    ['mhb','mjoin','mstate','mknockres'].forEach(function(ev){
-      S.net.on(ev,function(m){
-        if(!m||!m.from||m.from===S.memberId) return;
-        if(m.joinSeq && m.joinSeq>maxSeqSeen) maxSeqSeen=m.joinSeq;
-        if(m.hostId && !foundHost) foundHost=m.hostId;
-        if(!done){ done=true; clearTimeout(to); clearInterval(tick); res(true); }
-      });
-    });
-    S.net.on('mm',function(m){
-      if(m&&m.from&&m.from!==S.memberId&&!done){ done=true; clearTimeout(to); clearInterval(tick); res(true); }
+    ['mhb','mjoin','mstate','msettings','mknockres'].forEach(function(ev){
+      S.net.on(ev,inspect);
     });
   });
-  if(!found){ S._joinPending=false; stopAuto(); throw new Error(T.roomNotFound); }
+  if(!found || !foundHost){
+    S._joinPending=false; stopKnock(); stopAuto();
+    /* Dogru kodla acilmis bir odanin hostu uyuyor/cevrimdisi olabilir. Bu durum
+       yanlis kod diye sunulmaz; kullaniciya host tarafinin erisilemedigi soylenir. */
+    throw new Error(T.hostUnavailable || T.roomNotFound);
+  }
+  A.room.hostId=foundHost;
 
-  /* ONAYLI KATILIM — tek ve kesin akis:
-     Katilan kisi "girmek istiyorum" der. Host onayi ACIKSA ekranda sorar,
-     KAPALIYSA otomatik "gel" der. Boylece katilan taraf ayar bilgisini
-     beklemek zorunda kalmaz ve yaris kosulu olusmaz.
-     NOT: yoklama sirasinda gelen onay (erken knock cevabi) KORUNUR; eski kod
-     onay bayragini burada sifirlayip host'a ayni kisiyi ikinci kez onaylatiyordu. */
-  stopKnock();
+  /* Hostun onay karari ayri, roster'a kabul ACK'i ayridir. Olumlu knock tek
+     basina basarili katilim SAYILMAZ. */
   startKnock();
-  /* AkillI bekleme: onay gerekmiyorsa (host bayragi appr=false) en fazla
-     2.5 sn bekle; onay gerekiyorsa 60 sn. ASLA 95 sn takilma yok.
-     (Onceki hata: onay paketi QoS0'da kaybolunca giris 95 sn TAKILIYORDU.) */
   try{ await waitForKnockSmart(); }
   catch(e){ S._joinPending=false; stopKnock(); stopAuto(); throw e; }
-  /* DOGRULAMA: host gercekten bizi odasina aldi mi?
-     - Acik onay aldiysak (mknockres ok:true) bu yeter: hizli gec.
-     - Onay alinmadiysa kisa roster kontrolu (3 sn).
-     Atilmis/engellenmis kisi "host cevap vermedi" sanip kendi kendine
-     odaya girmesin. */
-  var hostedOK=S._knockGranted ? true : await new Promise(function(res){
-    var done=false;
-    var to=setTimeout(function(){ if(!done){ done=true; res(false); } },3000);
-    var check=function(){
-      if(done) return;
-      if(S._knockDeniedByHost){ done=true; clearTimeout(to); res(false); return; }
-      var r=A.room;
-      if(!r) { done=true; clearTimeout(to); res(false); return; }
-      var hid=r.hostId;
-      if(hid && hid!==S.memberId && r.members && r.members[hid] &&
-         r.members[hid].connected!==false && !A.bannedIds[hid] && !A.gone[hid]){
-        done=true; clearTimeout(to); res(true);
-      }
-    };
-    check();
-    var iv=setInterval(function(){ if(done){ clearInterval(iv); return; } check(); },300);
-    setTimeout(function(){ clearInterval(iv); if(!done){ done=true; clearTimeout(to); res(false); } },3200);
-  });
-  if(!hostedOK){
-    S._joinPending=false;
-    stopKnock();
-    stopAuto();
-    var err=new Error(S._knockMsg || T.joinRefused || T.roomNotFound);
-    err.definitive=true;
-    throw err;
-  }
   stopKnock();
-  var mine=maxSeqSeen+1;
+
+  var mine=Math.max(2,maxSeqSeen+1);
   A.mySealed=sealed;
   A.room.members[S.memberId].joinSeq=mine;
-  if(foundHost) A.room.hostId=foundHost;
-  if(!A.room.hostId){
-    var others=aSorted().filter(function(m){ return m.id!==S.memberId && aOnline(m); });
-    var h=others.length?others[0]:A.room.members[S.memberId];
-    A.room.hostId=h.id; A.room.hostSince=aNow();
-  }
-  /* KATILIM ILANI: QoS 0'da tek paket kaybolabilir; kaybolursa karsi taraf uyeyi
-     hic tanimaz ve mesajlarini yok sayar (katildim sanir ama kimse gormez).
-     Bu yuzden ilan birkac kez tekrarlanir; host'ta ilk kopya uyeyi olusturur,
-     sonrakiler zararsizdir. Host bizi gordugunu bildirince tekrar gonderilmez. */
-  A.joinedAt=aNow(); A.hostSawMe=0; A.rejoinTries=0; A.lastRejoin=0;
+  A.joinedAt=aNow(); A.hostSawMe=0; A.joinAck=null; A.rejoinTries=0; A.lastRejoin=0;
+
+  /* Gercek katilim ilani ACK gelene kadar yinelenir. Host, onayli odada ancak
+     KNOCK_OK kaydi varsa bu kimligi roster'a alir ve hedefli mjoinack yollar. */
   var announce=function(){
     if(!A.room || S.leaveCalled || S.kicked || A.hostSawMe) return;
     try{ aNetSend({t:'mjoin', from:S.memberId, name:sealed, tag:A.myTag, dev:A.myDev, joinSeq:mine}); }catch(e){}
   };
   announce();
-  [400,1200,3000].forEach(function(ms){ setTimeout(announce, ms); });
+  var announceTimer=setInterval(announce,1200);
   aLoopStart(); aHeartbeat();
-  setTimeout(aHeartbeat, 1200); setTimeout(aHeartbeat, 3500);
-  setTimeout(aFullSync, 300); setTimeout(aFullSync, 2000);
+
+  var rosterOK=await new Promise(function(res){
+    var done=false, started=aNow();
+    var finish=function(ok){ if(done) return; done=true; clearInterval(check); clearTimeout(limit); res(ok); };
+    var valid=function(){
+      if(S._knockDeniedByHost || !A.room || A.room.hostId!==foundHost) return false;
+      var ack=A.joinAck;
+      if(!ack || ack.hostId!==foundHost || !A.hostSawMe) return false;
+      var hasMe=false, hasHost=false;
+      (ack.members||[]).forEach(function(x){
+        if(x && x.id===S.memberId) hasMe=true;
+        if(x && x.id===foundHost) hasHost=true;
+      });
+      return hasMe && hasHost && !!A.room.members[foundHost] && !!A.room.members[S.memberId];
+    };
+    var check=setInterval(function(){
+      if(valid()){ finish(true); return; }
+      if(S._knockDeniedByHost){ finish(false); return; }
+      if(aNow()-started>4000) announce();
+    },200);
+    var limit=setTimeout(function(){ finish(valid()); },18000);
+  });
+  clearInterval(announceTimer);
+
+  if(!rosterOK){
+    /* Host bizi eklemis ama ACK yolu kopmussa host roster'inda hayalet birakma. */
+    S.leaveCalled=true;
+    try{ aNetSend({t:'mleave', from:S.memberId}); }catch(e){}
+    await new Promise(function(r){ setTimeout(r,450); });
+    S._joinPending=false; stopKnock();
+    S.identity=null; S.identityRoom=null; S.memberId=null;  // sonraki deneme yeni kimliktir
+    stopAuto();
+    var syncErr=new Error(S._knockMsg || T.hostUnavailable || T.serveErr);
+    throw syncErr;
+  }
+
+  setTimeout(aHeartbeat, 1200); setTimeout(aFullSync, 300);
   S._joinPending=false;
   S._joinedOnce=true;
   return {t:'joined', memberId:S.memberId, hostId:A.room.hostId, members:aExport()};
@@ -3423,7 +3534,8 @@ function stopAuto(){
   S._netGen=(S._netGen||0)+1;       /* kuyruktaki eski oturum paketleri dusurulur */
   IDKEYS={};
   RL={}; KNOCK_OK={}; A._probeAt=null; A.knockEcho=0; A.lastPrune=0;
-  A.joinedAt=0; A.hostSawMe=0; A.rejoinTries=0; A.lastRejoin=0;
+  A.joinedAt=0; A.hostSawMe=0; A.joinAck=null; A.rejoinTries=0; A.lastRejoin=0;
+  A.nativePumpAt=0; A.nativeSyncAt=0;
   /* LAN koprusu oda kapalinca durur: eski odanin mesajlari yeni odaya sizmasin */
   if(LAN.hub) lanStopHub();
   LAN.on=false; LAN.ip=null; LAN.port=0; LAN.last=0; LAN.hub=false; LAN_BUSY=false;
@@ -3691,6 +3803,7 @@ async function openSocket(mode, opts){
   if(S.mode!=='server'){                            // VARSAYILAN: otomatik
     const res=await autoOpen(mode, opts&&opts.probeMs);
     adopt(res);
+    nativeRoomActive(true);
     return res;
   }
   stopAuto();
@@ -3730,8 +3843,30 @@ async function openSocket(mode, opts){
       e.definitive=true;
       throw e;
     }
-    stopKnock(); KNOCK_WAIT_APPROVE=false; S._joinPending=false;
+    stopKnock(); KNOCK_WAIT_APPROVE=false;
+    /* Relay'in host onayindan sonra gonderdigi yetkili roster hem bizi hem
+       hostu icermeden oda ekranina gecme. */
+    var relayRosterOK=await new Promise(function(done){
+      var settled=false;
+      var check=function(){
+        var hasMe=(S.members||[]).some(function(x){ return x&&x.id===S.memberId; });
+        var hasHost=(S.members||[]).some(function(x){ return x&&x.id===S.hostId; });
+        if(hasMe && hasHost && !settled){ settled=true; clearInterval(iv); clearTimeout(to); done(true); }
+      };
+      var iv=setInterval(check,150), to=setTimeout(function(){
+        if(!settled){ settled=true; clearInterval(iv); done(false); }
+      },10000);
+      check();
+    });
+    if(!relayRosterOK){
+      S._joinPending=false; S.leaveCalled=true;
+      try{ ws.close(); }catch(e2){}
+      S.ws=null; S.connected=false; S.memberId=null; S.hostId=null; S.members=[];
+      throw new Error(T.hostUnavailable || T.serveErr);
+    }
+    S._joinPending=false;
   }
+  nativeRoomActive(true);
   return res;
 }
 function adopt(res){
@@ -3749,9 +3884,9 @@ function bindSocket(ws){
   ws.onmessage=function(ev){ let m; try{ m=JSON.parse(ev.data); }catch(e){ return; } onServer(m); };
   ws.onclose=function(){
     S.connected=false; setConn(false);
-    if(S.leaveCalled) return;
-    if(!$('screenRoom').classList.contains('active')) return;
-    toast(T.connLost,2600); retry();
+    if(S.leaveCalled || !S.memberId || !S.keys) return;
+    if(roomVisible()) toast(T.connLost,2600);
+    retry();
   };
 }
 function retry(){
@@ -3761,7 +3896,7 @@ function retry(){
     /* NOT: eski kod 'arguments.callee' kullaniyordu; 'use strict' altinda bu
        TypeError firlatir ve yeniden baglanma zinciri sessizce kopardi. */
     var attempt=async function(){
-      if(!$('screenRoom').classList.contains('active')||S.leaveCalled) return;
+      if(!S.memberId || !S.keys || S.leaveCalled) return;
       if(mqttUp()){ aHeartbeat(); aFullSync(); S.connected=true; setConn(true); return; }
       try{
         await aConnectAll();
@@ -3777,7 +3912,7 @@ function retry(){
     return;
   }
   S.reconnect=setTimeout(async function(){
-    if(!$('screenRoom').classList.contains('active')||S.leaveCalled) return;
+    if(!S.memberId || !S.keys || S.leaveCalled) return;
     try{
       const ws=await wsOpen(); S.ws=ws; bindSocket(ws);
       const sealed=await seal(S.keys.nameKey,S.name);
@@ -4472,6 +4607,7 @@ $('btnLeave').onclick=function(){
   try{ endCall(T.callEnded,false); }catch(e){}
   S.leaveCalled=true;
   sendLeaveNow();
+  nativeRoomActive(false);
   clearInterval(S.hb); clearTimeout(S.reconnect);
   /* baglantiyi hemen kesme: paketlerin cikmasi icin bekle */
   setTimeout(function(){
@@ -4496,6 +4632,7 @@ $('btnClose').onclick=function(){
     }catch(e){}
   };
   one(); setTimeout(one,140); setTimeout(one,420);
+  nativeRoomActive(false);
   clearInterval(S.hb); clearTimeout(S.reconnect);
   setTimeout(function(){
     try{ if(S.ws) S.ws.close(); }catch(e){}
@@ -4506,6 +4643,7 @@ $('btnClose').onclick=function(){
 };
 function hardClose(msg){
   $('msgs').innerHTML=''; sys(msg); toast(msg,3200);
+  nativeRoomActive(false); nativeClearJoinNotice();
   clearInterval(S.hb); clearTimeout(S.reconnect); S.leaveCalled=true;
   try{ stopLocalTyping(false); clearTypingState(); }catch(e){}
   try{ endCall(null,true); }catch(e){}
@@ -4516,6 +4654,7 @@ function hardClose(msg){
   setTimeout(function(){ reset(msg); },1500);
 }
 function reset(msg){
+  nativeRoomActive(false); nativeClearJoinNotice();
   try{ stopLocalTyping(false); clearTypingState(); }catch(e){}
   try{ endCall(null,true); }catch(e){}
   try{ if(S.mode==='server' && S.ws) S.ws.close(); }catch(e){}
@@ -4716,13 +4855,17 @@ function showKnock(from, sealedName){
   var host=$('msgs'); if(host && host.parentNode) host.parentNode.insertBefore(bar, host);
   else document.body.appendChild(bar);
   KNOCK=from;
+  nativeJoinNotice((T.knockIncoming||'{n} wants to join').replace('{n}',fallback));
   /* isim SIFRELI gelir (acik broker'a sizmasin); burada cozulup yazilir */
   if(sealedName && S.keys && S.keys.nameKey){
     openBox(S.keys.nameKey, sealedName).then(function(n){
       if(KNOCK!==from) return;
       var el=document.getElementById('knockNm');
       var nm=safeName(n);
-      if(el && nm) el.textContent=nm;
+      if(el && nm){
+        el.textContent=nm;
+        nativeJoinNotice((T.knockIncoming||'{n} wants to join').replace('{n}',nm));
+      }
     }).catch(function(){});
   }
   var who=function(){ var el=document.getElementById('knockNm'); return (el && el.textContent) || fallback; };
@@ -4745,6 +4888,7 @@ function clearKnock(){
   clearTimeout(knockTimer);
   var b=document.getElementById('knockBar'); if(b) b.remove();
   KNOCK=null;
+  nativeClearJoinNotice();
 }
 /* katilan taraf: hosta istek gonder ve onay bekle */
 /* --- onay istegi: tek noktadan yonetilir --- */
@@ -4769,7 +4913,7 @@ function startKnock(){
 }
 var KNOCK_PENDING=[];
 function stopKnock(){
-  S._knockDeniedByHost=false;
+  /* Ret/ban karari oturum bitene kadar korunur; sadece yeni join basinda sifirlanir. */
   if(KNOCK_TIMER){ clearInterval(KNOCK_TIMER); KNOCK_TIMER=null; }
   KNOCK_PENDING.splice(0).forEach(function(t){ clearTimeout(t); });
   KNOCK_WAITERS.splice(0,KNOCK_WAITERS.length).forEach(function(w){ try{ w(null); }catch(e){} });
@@ -6017,9 +6161,10 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape' && ASK.open
    ARKA PLAN DAVRANISI
    Uygulama arka plana gectiginde kimse "odadan cikti" sayilmaz.
    - Tarayici zamanlayicilari kisitladigi icin sahte "sessizlik" olusur.
-   - Bu yuzden gorunur degilken: heartbeat yavaslar (30 s), host secimi
-     ve "cevrimdisi" isaretleme durur. Geri donuste her sey tazelenir.
-   - Bir kisi gercekten 60 s sessiz kalirsa oda listesinden dusurulur.
+   - Tarayicida heartbeat 30 s'ye yavaslar; Android foreground service ise
+     yerel JS pompasini 10 s aralikla canli tutar. Host secimi ve sahte
+     "cevrimdisi" isaretleme arka planda durur; geri donuste roster tazelenir.
+   - Sessizlik kimseyi listeden silmez; cikis yalnizca acik leave/kick ile olur.
    ------------------------------------------------------------------ */
 var VIS={visible:(document.visibilityState!=='hidden'), hiddenAt:0, hiddenCount:0};
 /* Android koprusu kendi gorunurluk bayragini yazar */

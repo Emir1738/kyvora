@@ -3,7 +3,7 @@
 **End-to-end encrypted · no accounts · RAM-only messenger**
 _16 languages · auto-detected from your device · English by default_
 
-**APK:** [`apk/DocMind-Kyvora.apk`](apk/DocMind-Kyvora.apk) · 362 KB · Android 5.0+ · imzalı (v1+v2+v3)
+**APK:** [`apk/DocMind-Kyvora.apk`](apk/DocMind-Kyvora.apk) · 366 KB · Android 5.0+ · imzalı (v1+v2+v3)
 Sürüm **1.1** (versionCode 15) · `com.docmind.kyvora` · **16 dil**
 
 **Slogan:** _Nothing to leak. Nothing to hand over._ — Sızdıracak bir şey yok. Teslim edecek bir şey yok.
@@ -455,7 +455,7 @@ sonunda "Bu kodla oda yok" hatası alıyordu.
 > **Not:** ağ protokolü değişti (imzalı zarflar). Yeni sürüm eski sürümle aynı odada çalışmaz;
 > odadaki tüm cihazlar güncellenmelidir.
 
-## v1.1 — Atılma temizliği ve gönderen kimliği güvenliği
+## v1.1 — Güvenlik, arka plan hostluğu ve roster senkronu
 
 - Bir üye atıldığında/ayrıldığında o üyeye ait `typing…` durumu anında silinir. Kayıp
   `typing:false` paketleri için üye başına 4 saniyelik emniyet zaman aşımı vardır.
@@ -474,12 +474,27 @@ sonunda "Bu kodla oda yok" hatası alıyordu.
 - Android WebView yalnızca `https://appassets.kyvora` originine mikrofon/kamera izni verir;
   Safe Browsing açık, gereksiz `file://` erişimi kapalıdır.
 
+- Android'de oda açıkken `RoomService` foreground service ve partial wake lock devrededir.
+  Native JS pompası heartbeat'i 10 saniye, tam roster senkronunu 20 saniye aralıkla dürter;
+  host başka bir uygulamadayken Auto/relay bağlantısı ve yeni katılım akışı canlı kalır.
+- Onaylı odaya katılım isteği geldiğinde arka plandaki host yüksek öncelikli Android
+  bildirimi ve titreşim alır; bildirim uygulamayı mevcut onay çubuğuna geri açar.
+- Auto katılım artık herhangi bir yabancı paketi oda kanıtı saymaz. Aktif, imzalı host yanıtı
+  aranır; olumlu `mknockres` yalnızca yetkilendirmedir ve tek başına katılımı tamamlamaz.
+- Katılım ancak hostun imzalı tam roster'ında hem host hem katılan kimliği görüldüğünde
+  tamamlanır. Hedefli `mjoinack` ve host `mstate` yedeklidir; ACK gelmezse oda ekranı açılmaz
+  ve yarım üyelik temizlenir.
+- Onaylı odada doğrudan `mjoin` göndererek host onayını atlama yolu kapatıldı. Yeni üyeyi
+  yalnız aktif host roster'a ekleyebilir; diğer üyeler host roster'ını izler.
+- Host bulunamaz veya iki yönlü roster senkronu tamamlanamazsa 16 dilde, yanlış kod mesajı
+  yerine host tarafının erişilemediğini açıklayan hata gösterilir.
+
 > Protokol `kyvora/2` olduğu için Auto modda odadaki bütün cihazlar v1.1'e güncellenmelidir.
 
 ## 🛠 Geliştirmeye devam etmek (sıfırdan derleme)
 
 Repo **eksiksiz**: temiz bir `git clone` alıp aşağıdaki adımlarla APK üretebilirsin.
-Doğrulandı — klonlanan klasörde `./build.sh` çalıştırıldı, **361.998 baytlık imzalı APK** üretildi.
+Doğrulandı — temiz kaynak ağacında `./build.sh` çalıştırıldı, **366.094 baytlık imzalı APK** üretildi.
 
 ### Nerede ne var
 
@@ -487,7 +502,7 @@ Doğrulandı — klonlanan klasörde `./build.sh` çalıştırıldı, **361.998 
 |---|---|
 | `app/index.template.html` | **Uygulamanın tamamı** — arayüz, şifreleme, WebRTC arama, 16 dil tablosu (`STR`). Değişikliklerin %90'ı burada. |
 | `app/vendor/mqtt.min.js` | MQTT istemci kütüphanesi (relay taşıması) |
-| `android/AOSP/` | Derlemede kullanılan gerçek Android kaynakları: `MainActivity.java`, `CallService.java`, `AndroidManifest.xml`, `res/` (ikonlar, tema) |
+| `android/AOSP/` | Derlemede kullanılan gerçek Android kaynakları: `MainActivity.java`, `CallService.java`, `RoomService.java`, `AndroidManifest.xml`, `res/` (ikonlar, tema) |
 | `android/` (kök) | apktool ile açılmış inceleme kopyası — derlemede **kullanılmaz**, referans içindir |
 | `build.sh` | Derleme zinciri: `aapt2 → javac → R8/d8 → zipalign → apksigner` |
 | `keystore/kyvora.jks` | Eski kurulumlarla güncelleme uyumluluğu için tutulan **açık/legacy** anahtar; üretim sırrı sayılmaz |
@@ -561,7 +576,7 @@ mevcut kullanıcıların güncelleme yolu yayınlanmadan önce ayrıca planlanma
   tablosu. 16 dil × 242 anahtar; yeni anahtar eklerken **hepsine** ekle, yoksa ekranda boş görünür.
 - **Arayüz rengi / tema:** aynı dosyada `THEMES` nesnesi ve CSS değişkenleri (`--accent` vb.).
 - **Arama davranışı:** `handleCallSignal`, `makePC`, `keepCallAudioAlive` fonksiyonları.
-- **Arka plan / servis:** `android/AOSP/java/com/docmind/kyvora/CallService.java`.
+- **Arka plan / servis:** `android/AOSP/java/com/docmind/kyvora/CallService.java` (arama) ve `RoomService.java` (oda hostluğu).
 - **Test etmeden yayınlama:** değişikliği `app/index.template.html` içinde yap, derlemeden önce
   tarayıcıda aç (dosya tek başına çalışır) — sunucu gerekmez, iki sekme ile iki kullanıcı olursun.
 

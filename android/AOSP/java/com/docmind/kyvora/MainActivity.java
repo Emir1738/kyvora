@@ -62,27 +62,37 @@ public class MainActivity extends Activity {
     private FrameLayout rootView;
     private final android.os.Handler pump = new android.os.Handler(android.os.Looper.getMainLooper());
     private boolean pumping = false;
+    /** JS tarafinda sifreli bir oda acik; servis hicbir oda verisi tutmaz. */
+    private volatile boolean roomActive = false;
     private final Runnable pumpTask = new Runnable() {
         public void run() {
             if (!pumping) return;
             if (web != null) {
-                try { web.evaluateJavascript("try{window.__kyvCallPump&&window.__kyvCallPump();}catch(e){}", null); }
-                catch (Exception ignored) {}
+                try {
+                    web.evaluateJavascript(
+                        "try{window.__kyvRoomPump&&window.__kyvRoomPump();}" +
+                        "catch(e){}try{window.__kyvCallPump&&window.__kyvCallPump();}catch(e){}", null);
+                } catch (Exception ignored) {}
             }
             pump.postDelayed(this, 1500);
         }
     };
 
-    /** Arama boyunca JS motorunu disaridan durt: arka planda zamanlayicilar kisilsa da ses aksin. */
+    /** Oda veya arama boyunca JS motorunu disaridan durt: Android zamanlayici kisitini asar. */
     private void startPump() {
         if (pumping) return;
         pumping = true;
-        pump.postDelayed(pumpTask, 1500);
+        pump.post(pumpTask);
     }
 
     private void stopPump() {
         pumping = false;
         try { pump.removeCallbacks(pumpTask); } catch (Exception ignored) {}
+    }
+
+    private void refreshPump() {
+        if (roomActive || audioMode == AudioManager.MODE_IN_COMMUNICATION) startPump();
+        else stopPump();
     }
     private String callLabel = "Kyvora";
     private AudioManager.OnAudioFocusChangeListener focusListener;
@@ -533,7 +543,8 @@ public class MainActivity extends Activity {
         super.onResume();
         if (web != null) web.onResume();
         notifyWeb(true);
-        if (audioMode == AudioManager.MODE_IN_COMMUNICATION) { keepAudioFocus(); startPump(); }
+        if (audioMode == AudioManager.MODE_IN_COMMUNICATION) keepAudioFocus();
+        refreshPump();
         // ekran donusunde pencere bayragi kaybolabiliyor: istenen durumu yeniden uygula
         try {
             Window w = getWindow();
@@ -545,6 +556,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         try { if (lanHub != null) lanHub.stop(); } catch (Exception ignored) {}
+        roomActive = false;
+        RoomService.stop(this);
         stopPump();
         try {
             if (web != null) {
@@ -628,17 +641,43 @@ public class MainActivity extends Activity {
                     // arka plana atilsa da mikrofon/ses kesilmesin
                     CallService.start(MainActivity.this, callLabel);
                     keepAudioFocus();
-                    startPump();
+                    refreshPump();
                 } else {
                     audioMode = AudioManager.MODE_NORMAL;
                     am.setMode(AudioManager.MODE_NORMAL);
                     am.setSpeakerphoneOn(false);
                     CallService.stop(MainActivity.this);
                     dropAudioFocus();
-                    stopPump();
+                    refreshPump();
                 }
             } catch (Exception ignored) {}
         }
+
+        /**
+         * Sifreli oda yasam dongusu. Servise kod, anahtar veya mesaj verilmez;
+         * yalnizca Android'in WebView'i arka planda uyutmamasi saglanir.
+         */
+        @JavascriptInterface
+        public void setRoomActive(final boolean on, final String label) {
+            roomActive = on;
+            if (on) RoomService.start(MainActivity.this, label);
+            else RoomService.stop(MainActivity.this);
+            runOnUiThread(new Runnable() {
+                @Override public void run() { refreshPump(); }
+            });
+        }
+
+        @JavascriptInterface
+        public boolean roomServiceRunning() { return RoomService.running; }
+
+        /** Onayli odaya yeni istek geldiyse arka plandaki hostu uyar. */
+        @JavascriptInterface
+        public void notifyJoinRequest(String text) {
+            RoomService.notifyJoinRequest(MainActivity.this, text);
+        }
+
+        @JavascriptInterface
+        public void clearJoinRequest() { RoomService.clearJoinRequest(MainActivity.this); }
 
         /** Arama bildiriminde kiminle konusuldugu yazsin. */
         @JavascriptInterface
